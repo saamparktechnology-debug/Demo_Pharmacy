@@ -48,6 +48,7 @@ function portalHeader(string $title, string $type, string $activePage, array $na
     echo '<title>' . $titleE . ' &mdash; ' . htmlspecialchars($c['badge'], ENT_QUOTES) . '</title>' . "\n";
     echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
     echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">' . "\n";
+    echo '<link rel="icon" type="image/svg+xml" href="' . assetUrl('assets/img/favicon.svg') . '">' . "\n";
     echo '<link rel="stylesheet" href="' . assetUrl('assets/css/app.css') . '">' . "\n";
     echo '</head><body><div class="app-layout"><div class="mob-overlay" id="mobOverlay"></div>' . "\n";
 

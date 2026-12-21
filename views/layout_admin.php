@@ -121,6 +121,7 @@ function adminHeader(string $title, string $activePage = ''): void {
     echo '<title>' . $titleE . ' &mdash; ' . $storeE . '</title>' . "\n";
     echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
     echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">' . "\n";
+    echo '<link rel="icon" type="image/svg+xml" href="' . assetUrl('assets/img/favicon.svg') . '">' . "\n";
     echo '<link rel="stylesheet" href="' . assetUrl('assets/css/app.css') . '">' . "\n";
     echo '<link rel="icon" href="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><rect width=\'100\' height=\'100\' rx=\'20\' fill=\'%230a2342\'/><text y=\'.88em\' x=\'.1em\' font-size=\'75\' fill=\'white\'>Dx</text></svg>">' . "\n";
     echo '</head><body><div class="app-layout"><div class="mob-overlay" id="mobOverlay"></div>' . "\n";

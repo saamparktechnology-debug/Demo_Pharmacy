@@ -43,6 +43,7 @@ $cfg=getSettings(); $store=storeName();
 <title>Resend Verification — <?=e($store)?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="icon" type="image/svg+xml" href="<?=assetUrl('assets/img/favicon.svg')?>">
 <link rel="stylesheet" href="<?=assetUrl('assets/css/app.css')?>">
 </head><body>
 <div class="auth-page"><div class="auth-shell-single"><div class="auth-card">

@@ -59,7 +59,8 @@ $cfg = getSettings();
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="<?php echo assetUrl('assets/css/app.css'); ?>">
+  <link rel="icon" type="image/svg+xml" href="<?php echo assetUrl('assets/img/favicon.svg'); ?>">
+<link rel="stylesheet" href="<?php echo assetUrl('assets/css/app.css'); ?>">
 </head>
 
 <body>
