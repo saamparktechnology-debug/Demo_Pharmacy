@@ -305,17 +305,23 @@ function amountInWords(float $amount): string {
 function baseUrl(): string {
     static $base = null;
     if ($base !== null) return $base;
-    // Method 1: DOCUMENT_ROOT vs physical app path
+    // Method 1: SCRIPT_NAME (works reliably for root, subdirectories, and Nginx alias mounts)
+    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+    if ($script !== '' && $script[0] === '/') {
+        $dir  = rtrim(dirname($script), '/');
+        if ($dir !== '' && $dir !== '.') {
+            $base = $dir;
+            return $base;
+        }
+    }
+    // Method 2: DOCUMENT_ROOT vs physical app path
     $docRoot = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
     $appRoot = rtrim(str_replace('\\', '/', ROOT), '/');
     if ($docRoot !== '' && strpos($appRoot, $docRoot) === 0) {
         $base = rtrim(str_replace($docRoot, '', $appRoot), '/');
         return $base;
     }
-    // Method 2: SCRIPT_NAME
-    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-    $dir    = dirname($script);
-    $base   = rtrim($dir === '.' ? '' : $dir, '/');
+    $base = '';
     return $base;
 }
 function assetUrl(string $path): string { return baseUrl() . '/' . ltrim($path, '/'); }
