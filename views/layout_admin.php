@@ -175,7 +175,7 @@ function adminHeader(string $title, string $activePage = ''): void {
     // Main
     echo '<div class="main-content"><header class="topbar">';
     echo '<div class="topbar-left">';
-    echo '<button class="menu-btn" id="menuBtn" aria-label="Open navigation" onclick="openSidebar()" ontouchend="event.preventDefault();openSidebar()"><span></span><span></span><span></span></button>';
+    echo '<button class="menu-btn" id="menuBtn" aria-label="Toggle navigation" title="Toggle Sidebar"><span></span><span></span><span></span></button>';
     echo '<span class="topbar-title">' . $titleE . '</span>';
     echo '</div><div class="topbar-right">';
     echo $alert;

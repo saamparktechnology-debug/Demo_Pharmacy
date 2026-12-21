@@ -51,12 +51,22 @@ function addPORow(medOpts) {
 
 
 /* ── Sidebar (global so onclick attributes can call these) ── */
-function openSidebar() {
+function toggleSidebar() {
+    if (window.innerWidth > 1024) {
+        var collapsed = document.body.classList.toggle('sb-collapsed');
+        try { localStorage.setItem('saampark_sb_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+        return;
+    }
     var s = document.getElementById('sidebar');
     var o = document.getElementById('mobOverlay');
-    if (s) s.classList.add('open');
-    if (o) o.classList.add('open');
+    if (s && s.classList.contains('open')) {
+        closeSidebar();
+    } else {
+        if (s) s.classList.add('open');
+        if (o) o.classList.add('open');
+    }
 }
+function openSidebar() { toggleSidebar(); }
 function closeSidebar() {
     var s = document.getElementById('sidebar');
     var o = document.getElementById('mobOverlay');
@@ -67,14 +77,29 @@ function closeSidebar() {
 /* ── Everything that needs DOM ready ── */
 document.addEventListener('DOMContentLoaded', function () {
 
+    /* Restore desktop sidebar collapsed state */
+    try {
+        if (window.innerWidth > 1024 && localStorage.getItem('saampark_sb_collapsed') === '1') {
+            document.body.classList.add('sb-collapsed');
+        }
+    } catch (e) {}
+
+    /* Set title tooltips on nav links for collapsed sidebar */
+    document.querySelectorAll('.sb-nav a').forEach(function (a) {
+        if (!a.getAttribute('title')) {
+            var txt = (a.textContent || '').trim();
+            if (txt) a.setAttribute('title', txt);
+        }
+    });
+
     /* Sidebar toggle - bind events in DOMContentLoaded */
     var _sb  = document.getElementById('sidebar');
     var _ov  = document.getElementById('mobOverlay');
     var _btn = document.getElementById('menuBtn');
 
     if (_btn) {
-        _btn.addEventListener('click', openSidebar);
-        _btn.addEventListener('touchend', function (e) { e.preventDefault(); openSidebar(); });
+        _btn.addEventListener('click', toggleSidebar);
+        _btn.addEventListener('touchend', function (e) { e.preventDefault(); toggleSidebar(); });
     }
     if (_ov) {
         _ov.addEventListener('click', closeSidebar);
