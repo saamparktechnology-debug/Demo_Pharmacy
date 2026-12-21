@@ -1,0 +1,6 @@
+*.zip
+*.sha256
+data/*.json
+data/.setup_token
+data/.alert_sent_*
+data/.attr_marker
