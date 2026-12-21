@@ -324,7 +324,12 @@ function baseUrl(): string {
     $base = '';
     return $base;
 }
-function assetUrl(string $path): string { return baseUrl() . '/' . ltrim($path, '/'); }
+function assetUrl(string $path): string {
+    $rel = ltrim($path, '/');
+    $full = ROOT . '/' . $rel;
+    $v = is_file($full) ? '?v=' . filemtime($full) : '';
+    return baseUrl() . '/' . $rel . $v;
+}
 function url(string $p, array $q = []): string {
     $base = baseUrl() . '/index.php?p=' . $p;
     foreach ($q as $k => $v) $base .= '&' . urlencode((string)$k) . '=' . urlencode((string)$v);

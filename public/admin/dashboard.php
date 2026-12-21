@@ -104,7 +104,7 @@ adminHeader('Dashboard', 'dashboard');
 <?php endif; ?>
 
 <!-- Stats — single row, all cards, suppliers separate -->
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:12px">
+<div class="stats-row">
   <div class="stat s-green"><div class="stat-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="stat-lbl">Net Revenue</div><div class="stat-val"><?=money($totalRev)?></div><div class="stat-note">After <?=count(array_filter($allReturns,fn($r)=>($r['status']??'')==='processed'))?> return(s)</div></div>
   <div class="stat s-red"><div class="stat-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/></svg></div><div class="stat-lbl">PO Expenses</div><div class="stat-val"><?=money($totalPOExpense)?></div><div class="stat-note"><?=$db->count('purchase_orders',fn($p)=>($p['status']??'')==='received')?> received POs</div></div>
   <div class="stat <?=$netProfit>=0?'s-blue':'s-orange'?>"><div class="stat-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-lbl">Net Profit</div><div class="stat-val"><?=money($netProfit)?></div><div class="stat-note"><?=$netProfit>=0?'Profit':'Loss'?></div></div>
