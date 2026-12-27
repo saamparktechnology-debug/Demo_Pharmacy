@@ -27,8 +27,10 @@ button,input,select,textarea{font-family:inherit}
 .app-layout{display:flex;min-height:100vh}
 .sidebar{
   width:var(--sb-w);background:linear-gradient(180deg,#08192d 0%,var(--sb-bg) 100%);
-  position:fixed;top:0;left:0;height:100vh;z-index:400;
+  position:fixed;top:0;left:0;height:100vh;height:100dvh;z-index:400;
   display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));
   transition:width var(--t),transform var(--t);flex-shrink:0;
   border-right:1px solid rgba(255,255,255,.06);
 }
