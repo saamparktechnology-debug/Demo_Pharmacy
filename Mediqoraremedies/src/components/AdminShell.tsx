@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -54,9 +54,23 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const sbRef = useRef<HTMLElement>(null);
   const [mobOpen, setMobOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
   const [storeName, setStoreName] = useState("Mediqora Remedies");
+
+  useLayoutEffect(() => {
+    if (sbRef.current) {
+      const saved = Number(sessionStorage.getItem("mediqora_sb_scroll") || 0);
+      if (saved > 0) sbRef.current.scrollTop = saved;
+    }
+  }, [pathname]);
+
+  function handleSbScroll() {
+    if (sbRef.current) {
+      sessionStorage.setItem("mediqora_sb_scroll", String(sbRef.current.scrollTop));
+    }
+  }
 
   useEffect(() => {
     if (window.innerWidth > 1024 && localStorage.getItem("mediqora_sb_collapsed") === "1") {
@@ -99,7 +113,10 @@ export function AdminShell({
             href={it.href}
             title={it.label}
             className={pathname === it.href ? "active" : ""}
-            onClick={() => setMobOpen(false)}
+            onClick={() => {
+              handleSbScroll();
+              setMobOpen(false);
+            }}
           >
             <span className="ni">{it.icon}</span>
             {it.label}
@@ -112,7 +129,7 @@ export function AdminShell({
   return (
     <div className="app-layout">
       <div className={`mob-overlay ${mobOpen ? "open" : ""}`} onClick={() => setMobOpen(false)} />
-      <nav className={`sidebar ${mobOpen ? "open" : ""}`} id="sidebar">
+      <nav ref={sbRef} onScroll={handleSbScroll} className={`sidebar ${mobOpen ? "open" : ""}`} id="sidebar">
         <div className="sb-head">
           <div className="sb-icon" style={{ background: "rgba(255,255,255,.12)", padding: 5 }}>
             <img src={withBase("/img/logo.png")} alt={storeName} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
