@@ -2,11 +2,15 @@ import mysql, { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mys
 import fs from "fs";
 import path from "path";
 
-const DB_HOST = process.env.DB_HOST || "127.0.0.1";
-const DB_PORT = Number(process.env.DB_PORT || 3306);
-const DB_NAME = process.env.DB_NAME || "saampark_pharmacy";
-const DB_USER = process.env.DB_USER || "root";
-const DB_PASSWORD = process.env.DB_PASSWORD || "";
+function dbCfg() {
+  return {
+    host: process.env.DB_HOST || "127.0.0.1",
+    port: Number(process.env.DB_PORT || 3306),
+    name: process.env.DB_NAME || "saampark_pharmacy",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "",
+  };
+}
 
 declare global {
   // eslint-disable-next-line no-var
@@ -17,12 +21,13 @@ declare global {
 
 export function getPool(): Pool {
   if (!global.__saamparkPool) {
+    const c = dbCfg();
     global.__saamparkPool = mysql.createPool({
-      host: DB_HOST,
-      port: DB_PORT,
-      database: DB_NAME,
-      user: DB_USER,
-      password: DB_PASSWORD,
+      host: c.host,
+      port: c.port,
+      database: c.name,
+      user: c.user,
+      password: c.password,
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
@@ -37,19 +42,20 @@ export async function ensureDatabase(): Promise<void> {
   if (global.__saamparkSchemaReady) return global.__saamparkSchemaReady;
 
   global.__saamparkSchemaReady = (async () => {
+    const c = dbCfg();
     const conn = await mysql.createConnection({
-      host: DB_HOST,
-      port: DB_PORT,
-      user: DB_USER,
-      password: DB_PASSWORD,
+      host: c.host,
+      port: c.port,
+      user: c.user,
+      password: c.password,
       multipleStatements: true,
       charset: "utf8mb4",
     });
     try {
       await conn.query(
-        `CREATE DATABASE IF NOT EXISTS \`${DB_NAME.replace(/`/g, "")}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+        `CREATE DATABASE IF NOT EXISTS \`${c.name.replace(/`/g, "")}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
       );
-      await conn.query(`USE \`${DB_NAME.replace(/`/g, "")}\``);
+      await conn.query(`USE \`${c.name.replace(/`/g, "")}\``);
       const schemaPath = path.join(process.cwd(), "db", "schema.sql");
       const sql = fs.readFileSync(schemaPath, "utf8");
       await conn.query(sql);
