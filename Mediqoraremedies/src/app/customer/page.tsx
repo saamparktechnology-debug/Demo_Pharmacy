@@ -34,7 +34,7 @@ export default function CustomerDashboardPage() {
                   <tr><td colSpan={4} className="tc" style={{ color: "var(--g5)" }}>No purchases yet.</td></tr>
                 ) : sales.slice(0, 6).map((s) => (
                   <tr key={String(s.id)}>
-                    <td className="fw-600">{invNo(Number(s.id))}</td>
+                    <td className="fw-600"><Link href={`/customer/orders?id=${s.id}`} style={{ color: "var(--teal)" }}>{invNo(Number(s.id))}</Link></td>
                     <td>{dateF(String(s.sale_date))}</td>
                     <td><span className="chip chip-blue">{String(s.payment_method || "cash").toUpperCase()}</span></td>
                     <td className="tr fw-600">{money(Number(s.grand_total))}</td>

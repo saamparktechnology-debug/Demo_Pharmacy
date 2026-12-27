@@ -24,7 +24,7 @@ export async function GET() {
     customersNeedInfo,
     pendingReturns,
     unreadCustMsgs,
-    ledgerToday,
+    posToday,
   ] = await Promise.all([
     queryOne<{ c: number }>(
       "SELECT COUNT(*) AS c FROM batches WHERE quantity > 0 AND expiry_date IS NOT NULL AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
@@ -54,7 +54,7 @@ export async function GET() {
       "SELECT COUNT(*) AS c FROM purchase_orders WHERE status IN ('pending','ordered')"
     ),
     queryOne<{ c: number }>(
-      "SELECT COUNT(*) AS c FROM messages WHERE sender_type = 'supplier' AND status = 'unread'"
+      "SELECT COUNT(*) AS c FROM supplier_messages WHERE status = 'unread'"
     ),
     queryOne<{ c: number }>(
       "SELECT COUNT(*) AS c FROM sales WHERE DATE(sale_date) = CURDATE()"
@@ -66,10 +66,10 @@ export async function GET() {
       "SELECT COUNT(*) AS c FROM returns WHERE status = 'pending'"
     ),
     queryOne<{ c: number }>(
-      "SELECT COUNT(*) AS c FROM messages WHERE sender_type = 'customer' AND status = 'unread'"
+      "SELECT COUNT(*) AS c FROM patient_messages WHERE direction = 'in' AND is_read = 0"
     ),
     queryOne<{ c: number }>(
-      "SELECT COUNT(*) AS c FROM ledger WHERE DATE(created_at) = CURDATE()"
+      "SELECT COUNT(*) AS c FROM purchase_orders WHERE DATE(po_date) = CURDATE()"
     ),
   ]);
 
@@ -79,6 +79,7 @@ export async function GET() {
   const supMsg = Number(unreadSupplierMsgs?.c ?? 0);
   const ret = Number(pendingReturns?.c ?? 0);
   const custMsg = Number(unreadCustMsgs?.c ?? 0);
+  const salesCnt = Number(salesToday?.c ?? 0);
 
   const badges: Record<string, number> = {
     "/dashboard": exp + bat + po + supMsg + ret + custMsg,
@@ -88,11 +89,11 @@ export async function GET() {
     "/suppliers": Number(suppliersPending?.c ?? 0),
     "/purchase": po,
     "/supplier-messages": supMsg,
-    "/sales-history": Number(salesToday?.c ?? 0),
+    "/sales-history": salesCnt,
     "/customers": Number(customersNeedInfo?.c ?? 0),
     "/returns": ret,
     "/patient-messages": custMsg,
-    "/ledger": Number(ledgerToday?.c ?? 0),
+    "/ledger": salesCnt + Number(posToday?.c ?? 0),
     "/expiry": exp,
   };
 
