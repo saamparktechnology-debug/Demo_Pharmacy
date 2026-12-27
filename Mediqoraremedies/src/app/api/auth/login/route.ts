@@ -51,8 +51,8 @@ export async function POST(req: NextRequest) {
         password: string;
         active: number;
       }>(
-        "SELECT id, supplier_id, name, password, active FROM supplier_users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) LIMIT 1",
-        [login, login]
+        "SELECT id, supplier_id, name, password, active FROM supplier_users WHERE (email <> '' AND LOWER(email) = LOWER(?)) OR LOWER(username) = LOWER(?) OR (phone <> '' AND phone = ?) LIMIT 1",
+        [login, login, login]
       );
       if (u && u.active && (await bcrypt.compare(password, u.password))) {
         await execute("UPDATE supplier_users SET last_login = NOW() WHERE id = ?", [u.id]);
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
         password: string;
         active: number;
       }>(
-        "SELECT id, name, password, active FROM customers WHERE LOWER(email) = LOWER(?) OR phone = ? LIMIT 1",
+        "SELECT id, name, password, active FROM customers WHERE (email <> '' AND LOWER(email) = LOWER(?)) OR (phone <> '' AND phone = ?) LIMIT 1",
         [login, login]
       );
       if (u && u.active && u.password && (await bcrypt.compare(password, u.password))) {

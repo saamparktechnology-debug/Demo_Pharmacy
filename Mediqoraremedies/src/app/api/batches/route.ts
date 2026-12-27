@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     conds.push("b.quantity > 0 AND b.expiry_date >= CURDATE()");
   }
   if (conds.length > 0) sql += " WHERE " + conds.join(" AND ");
-  sql += activeOnly ? " ORDER BY b.expiry_date ASC" : " ORDER BY b.id DESC";
+  sql += activeOnly ? " ORDER BY m.name ASC, b.expiry_date ASC" : " ORDER BY b.id DESC";
 
   const [batches, adjustments] = await Promise.all([
     query(sql, params),

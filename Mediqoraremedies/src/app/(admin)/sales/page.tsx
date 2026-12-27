@@ -33,6 +33,9 @@ export default function SalesPOSPage() {
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [custId, setCustId] = useState("");
+  const [custName, setCustName] = useState("");
+  const [custPhone, setCustPhone] = useState("");
+  const [custEmail, setCustEmail] = useState("");
   const [discPct, setDiscPct] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [upiRef, setUpiRef] = useState("");
@@ -94,6 +97,9 @@ export default function SalesPOSPage() {
         body: JSON.stringify({
           items: cart.map((i) => ({ batch_id: i.batch_id, qty: i.qty })),
           customer_id: custId ? Number(custId) : null,
+          customer_name: custId ? "" : custName.trim(),
+          customer_phone: custId ? "" : custPhone.trim(),
+          customer_email: custId ? "" : custEmail.trim(),
           discount_pct: discPct,
           payment_method: paymentMethod,
           upi_ref: upiRef,
@@ -105,6 +111,7 @@ export default function SalesPOSPage() {
         setSubmitting(false);
         return;
       }
+      window.dispatchEvent(new Event("mediqora:refresh-badges"));
       router.push(`/invoice/${data.id}`);
     } catch {
       setErr("Network error.");
@@ -112,9 +119,9 @@ export default function SalesPOSPage() {
     }
   }
 
-  const filtered = batches.filter((b) =>
-    `${b.medicine_name} ${b.batch_no}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = batches
+    .filter((b) => `${b.medicine_name} ${b.batch_no}`.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => a.medicine_name.localeCompare(b.medicine_name, undefined, { sensitivity: "base" }));
 
   return (
     <AdminShell title="New Sale / POS">
@@ -148,7 +155,20 @@ export default function SalesPOSPage() {
                       <td><span className="chip chip-green">{b.quantity}</span></td>
                       <td className="fw-600">{money(b.mrp)}</td>
                       <td className="tr">
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => addToCart(b)}>+ Add</button>
+                        {(() => {
+                          const inCart = cart.find((c) => c.batch_id === b.id)?.qty || 0;
+                          const atMax = inCart >= b.quantity;
+                          return (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              disabled={atMax}
+                              onClick={() => addToCart(b)}
+                            >
+                              {atMax ? "Max" : inCart > 0 ? `+ Add (${inCart})` : "+ Add"}
+                            </button>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}
@@ -158,35 +178,49 @@ export default function SalesPOSPage() {
           </div>
         </div>
 
-        <div className="card">
+        <div className="card" style={{ position: "sticky", top: 84, alignSelf: "start" }}>
           <div className="card-hdr">
-            <div className="card-title">Bill Cart ({cart.length})</div>
+            <div className="card-title">
+              Bill Cart{" "}
+              {cart.length > 0 && (
+                <span className="chip chip-blue" style={{ marginLeft: 6 }}>
+                  {cart.reduce((s, i) => s + i.qty, 0)} items
+                </span>
+              )}
+            </div>
             {cart.length > 0 && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCart([])}>Clear</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCart([])}>Clear All</button>
             )}
           </div>
           <div className="card-body">
             {cart.length === 0 ? (
-              <p style={{ color: "var(--g5)", fontSize: ".88rem", textAlign: "center", padding: "18px 0" }}>Cart is empty.</p>
+              <div style={{ color: "var(--g5)", fontSize: ".88rem", textAlign: "center", padding: "24px 12px", background: "var(--g1)", borderRadius: "var(--r)", border: "1px dashed var(--g3)", marginBottom: 16 }}>
+                Select medicines from the left list to start billing.
+              </div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16, maxHeight: 280, overflowY: "auto", paddingRight: 4 }}>
                 {cart.map((i) => (
-                  <div key={i.batch_id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: 10, borderBottom: "1px solid var(--g3)" }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="fw-600" style={{ fontSize: ".86rem" }}>{i.name}</div>
-                      <div style={{ fontSize: ".74rem", color: "var(--g5)" }}>{i.batch_no} &bull; {money(i.mrp)}</div>
+                  <div key={i.batch_id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 12px", background: "var(--g1)", borderRadius: "var(--r)", border: "1px solid var(--g3)" }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div className="fw-600" style={{ fontSize: ".86rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.name}</div>
+                      <div style={{ fontSize: ".74rem", color: "var(--g5)" }}>{i.batch_no} &bull; {money(i.mrp)}/unit</div>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <button type="button" className="btn btn-ghost btn-sm" style={{ padding: "4px 8px" }} onClick={() => updateQty(i.batch_id, i.qty - 1)}>-</button>
                       <input
                         type="number"
                         className="form-control"
-                        style={{ width: 64, padding: "5px 8px" }}
+                        style={{ width: 52, padding: "4px 6px", textAlign: "center" }}
                         min={1}
                         max={i.maxQty}
                         value={i.qty}
                         onChange={(e) => updateQty(i.batch_id, Number(e.target.value))}
                       />
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => updateQty(i.batch_id, 0)}>✕</button>
+                      <button type="button" className="btn btn-ghost btn-sm" style={{ padding: "4px 8px" }} disabled={i.qty >= i.maxQty} onClick={() => updateQty(i.batch_id, i.qty + 1)}>+</button>
+                    </div>
+                    <div style={{ textAlign: "right", minWidth: 68 }}>
+                      <div className="fw-600" style={{ fontSize: ".85rem" }}>{money(i.mrp * i.qty)}</div>
+                      <button type="button" style={{ background: "none", border: "none", color: "var(--red)", fontSize: ".72rem", cursor: "pointer", padding: 0 }} onClick={() => updateQty(i.batch_id, 0)}>Remove</button>
                     </div>
                   </div>
                 ))}
@@ -196,24 +230,67 @@ export default function SalesPOSPage() {
             <div className="form-group">
               <label className="form-label">Customer (Optional)</label>
               <select className="form-control" value={custId} onChange={(e) => setCustId(e.target.value)}>
-                <option value="">Walk-in Customer</option>
-                {customers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>)}
+                <option value="">Walk-in / Type Customer Below</option>
+                {customers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.phone || "No Phone"})</option>)}
               </select>
             </div>
+            {!custId && (
+              <div style={{ background: "var(--g1)", padding: 12, borderRadius: "var(--r)", border: "1px solid var(--g3)", marginBottom: 12 }}>
+                <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--g6)", marginBottom: 8 }}>
+                  New / Walk-in Customer Details (All Optional)
+                </div>
+                <div className="form-group" style={{ marginBottom: 8 }}>
+                  <input className="form-control" placeholder="Customer Name (Optional)" value={custName} onChange={(e) => setCustName(e.target.value)} />
+                </div>
+                <div className="form-row-2" style={{ marginBottom: 0 }}>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <input className="form-control" placeholder="Phone Number (Optional)" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <input type="email" className="form-control" placeholder="Email (Optional)" value={custEmail} onChange={(e) => setCustEmail(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="form-row-2">
               <div className="form-group">
                 <label className="form-label">Discount %</label>
                 <input className="form-control" type="number" min={0} max={100} step="0.5" placeholder="0" value={discPct || ""} onChange={(e) => setDiscPct(e.target.value === "" ? 0 : Number(e.target.value))} />
+                <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+                  {[0, 5, 10, 15].map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`btn btn-sm ${discPct === p ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "3px 8px", fontSize: ".72rem" }}
+                      onClick={() => setDiscPct(p)}
+                    >
+                      {p}%
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="form-group">
-                <label className="form-label">Payment</label>
-                <select className="form-control" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                  <option value="cash">Cash</option>
-                  <option value="upi">UPI</option>
-                  <option value="card">Card</option>
-                  <option value="cheque">Cheque</option>
-                  <option value="credit">Credit</option>
-                </select>
+                <label className="form-label">Payment Method</label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {[
+                    { id: "cash", label: "Cash" },
+                    { id: "upi", label: "UPI" },
+                    { id: "card", label: "Card" },
+                    { id: "cheque", label: "Cheque" },
+                    { id: "credit", label: "Credit" },
+                  ].map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      className={`btn btn-sm ${paymentMethod === pm.id ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "5px 10px", fontSize: ".76rem" }}
+                      onClick={() => setPaymentMethod(pm.id)}
+                    >
+                      {pm.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             {paymentMethod === "upi" && (

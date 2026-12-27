@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Pill, Layers, SlidersHorizontal, Building2, ClipboardList,
-  ShoppingCart, History, Users, RotateCcw, MessageSquare, Percent, BookOpen,
+  ShoppingCart, History, Users, RotateCcw, MessageSquare, BookOpen,
   BarChart3, Clock, UserCog, Settings, LogOut
 } from "lucide-react";
 import { withBase } from "@/lib/format";
@@ -36,7 +36,6 @@ const SALES: NavItem[] = [
   { href: "/patient-messages", label: "Customer Messages", icon: <MessageSquare size={17} /> },
 ];
 const FINANCE: NavItem[] = [
-  { href: "/discounts", label: "Discounts", icon: <Percent size={17} />, adminOnly: true },
   { href: "/ledger", label: "Ledger", icon: <BookOpen size={17} />, adminOnly: true },
   { href: "/reports", label: "Analytics", icon: <BarChart3 size={17} />, adminOnly: true },
   { href: "/expiry", label: "Expiry Report", icon: <Clock size={17} /> },
@@ -59,7 +58,6 @@ const TITLES: Record<string, string> = {
   "/customers": "Customers",
   "/returns": "Returns & Refunds",
   "/patient-messages": "Customer Messages",
-  "/discounts": "Discounts",
   "/ledger": "Account Ledger",
   "/reports": "Analytics & Reports",
   "/expiry": "Expiry Report",
@@ -73,6 +71,16 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [mobOpen, setMobOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
   const [storeName, setStoreName] = useState("Mediqora Remedies");
+  const [badges, setBadges] = useState<Record<string, number>>({});
+
+  function loadBadges() {
+    fetch(withBase("/api/sidebar-badges"))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.badges) setBadges(d.badges);
+      })
+      .catch(() => {});
+  }
 
   useEffect(() => {
     if (window.innerWidth > 1024 && localStorage.getItem("mediqora_sb_collapsed") === "1") {
@@ -89,7 +97,20 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         if (d.settings?.store_name) setStoreName(d.settings.store_name);
       })
       .catch(() => {});
+
+    loadBadges();
+    const timer = setInterval(loadBadges, 30000);
+    const onRefresh = () => loadBadges();
+    window.addEventListener("mediqora:refresh-badges", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("mediqora:refresh-badges", onRefresh);
+    };
   }, [router]);
+
+  useEffect(() => {
+    loadBadges();
+  }, [pathname]);
 
   function handleToggle() {
     if (window.innerWidth > 1024) {
@@ -109,19 +130,23 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const renderGroup = (items: NavItem[]) =>
     items
       .filter((it) => !it.adminOnly || isAdmin)
-      .map((it) => (
-        <li key={it.href}>
-          <Link
-            href={it.href}
-            title={it.label}
-            className={pathname === it.href ? "active" : ""}
-            onClick={() => setMobOpen(false)}
-          >
-            <span className="ni">{it.icon}</span>
-            {it.label}
-          </Link>
-        </li>
-      ));
+      .map((it) => {
+        const count = badges[it.href] || 0;
+        return (
+          <li key={it.href}>
+            <Link
+              href={it.href}
+              title={it.label}
+              className={pathname === it.href ? "active" : ""}
+              onClick={() => setMobOpen(false)}
+            >
+              <span className="ni">{it.icon}</span>
+              <span>{it.label}</span>
+              {count > 0 && <span className="sb-badge">{count > 99 ? "99+" : count}</span>}
+            </Link>
+          </li>
+        );
+      });
 
   const initial = (user?.name || "A").charAt(0).toUpperCase();
   const title = pathname.startsWith("/invoice/") ? "Tax Invoice" : TITLES[pathname] || "Admin Portal";

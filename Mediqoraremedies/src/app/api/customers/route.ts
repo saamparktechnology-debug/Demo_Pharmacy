@@ -39,6 +39,22 @@ export async function PUT(req: NextRequest) {
   const body = await req.json();
   const id = auth.session.role === "customer" ? auth.session.id : Number(body.id);
 
+  if (body.action === "set_email" && auth.session.role === "customer") {
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+    const dup = await query(
+      "SELECT id FROM customers WHERE LOWER(email) = LOWER(?) AND id <> ? LIMIT 1",
+      [email, id]
+    );
+    if (dup.length > 0) {
+      return NextResponse.json({ error: "This email is already registered to another account." }, { status: 409 });
+    }
+    await execute("UPDATE customers SET email = ?, updated_at = NOW() WHERE id = ?", [email, id]);
+    return NextResponse.json({ ok: true, email });
+  }
+
   await execute(
     `UPDATE customers SET name=?, phone=?, address=?, dob=?, updated_at=NOW() WHERE id=?`,
     [String(body.name || ""), String(body.phone || ""), String(body.address || ""), body.dob || null, id]

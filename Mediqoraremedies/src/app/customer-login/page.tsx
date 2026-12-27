@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { User, Lock, Eye, EyeOff } from "lucide-react";
 import { AuthShowcase } from "@/components/AuthShowcase";
 import { withBase } from "@/lib/format";
 
@@ -48,10 +48,10 @@ export default function CustomerLoginPage() {
           {error && <div className="alert alert-danger">{error}</div>}
           <form onSubmit={onSubmit}>
             <div className="form-group">
-              <label className="form-label">Email Address</label>
+              <label className="form-label">Email or Phone Number</label>
               <div className="auth-input-wrap">
-                <span className="auth-input-ico"><Mail size={17} /></span>
-                <input type="email" value={login} onChange={(e) => setLogin(e.target.value.trimStart())} onBlur={(e) => setLogin(e.target.value.trim())} onPaste={(e) => { e.preventDefault(); setLogin(e.clipboardData.getData("text").trim()); }} placeholder="you@example.com" required autoFocus />
+                <span className="auth-input-ico"><User size={17} /></span>
+                <input type="text" value={login} onChange={(e) => setLogin(e.target.value.trimStart())} onBlur={(e) => setLogin(e.target.value.trim())} onPaste={(e) => { e.preventDefault(); setLogin(e.clipboardData.getData("text").trim()); }} placeholder="Email or Phone Number" required autoFocus />
               </div>
             </div>
             <div className="form-group" style={{ marginBottom: 20 }}>

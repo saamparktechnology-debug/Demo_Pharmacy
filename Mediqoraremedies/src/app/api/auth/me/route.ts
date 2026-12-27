@@ -14,5 +14,10 @@ export async function GET() {
     low_qty: number;
     expiry_days: number;
   }>("SELECT store_name, store_address, store_phone, store_email, store_gst, store_dl, low_qty, expiry_days FROM settings LIMIT 1");
-  return NextResponse.json({ user: session, settings });
+  let needsEmail = false;
+  if (session?.role === "customer") {
+    const cust = await queryOne<{ email: string | null }>("SELECT email FROM customers WHERE id = ?", [session.id]);
+    needsEmail = !(cust?.email && cust.email.trim().length > 0);
+  }
+  return NextResponse.json({ user: session, settings, needsEmail });
 }
