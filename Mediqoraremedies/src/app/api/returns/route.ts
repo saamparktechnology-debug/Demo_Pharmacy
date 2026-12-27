@@ -40,19 +40,19 @@ export async function POST(req: NextRequest) {
 
   const isStaff = auth.session.role === "admin" || auth.session.role === "staff";
   const status = isStaff && body.status === "processed" ? "processed" : "pending";
+  const returnToStock = Boolean(body.return_to_stock);
   const items = Array.isArray(body.items) ? body.items : [];
   const refund = Math.min(Math.max(0, Number(body.refund_amount ?? sale.grand_total)), Number(sale.grand_total));
 
   const retId = await transaction(async (conn) => {
     const [res] = await conn.execute(
       `INSERT INTO \`returns\` (sale_id, reason, refund_amount, status, stock_adjusted, requested_by, customer_id, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+       VALUES (?, ?, ?, ?, 0, ?, ?, ?, NOW(), NOW())`,
       [
         saleId,
         String(body.reason || ""),
         refund,
         status,
-        status === "processed" && items.length > 0 ? 1 : 0,
         auth.session.role,
         sale.customer_id,
         auth.session.id,
@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
     );
     const id = (res as { insertId: number }).insertId;
 
+    let anyRestocked = false;
     for (const it of items) {
       const siId = Number(it.sale_item_id);
       const qty = Math.max(0, Number(it.quantity || 0));
@@ -78,12 +79,20 @@ export async function POST(req: NextRequest) {
         "INSERT INTO return_items (return_id, sale_item_id, quantity, price) VALUES (?, ?, ?, ?)",
         [id, si.id, retQty, price]
       );
-      if (status === "processed") {
-        await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
-          retQty,
-          si.batch_id,
-        ]);
+      if (status === "processed" && returnToStock) {
+        const restockQty = Math.min(retQty, Math.max(0, Number(it.restock_qty ?? retQty)));
+        if (restockQty > 0) {
+          await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
+            restockQty,
+            si.batch_id,
+          ]);
+          anyRestocked = true;
+        }
       }
+    }
+
+    if (anyRestocked) {
+      await conn.execute("UPDATE \`returns\` SET stock_adjusted = 1 WHERE id = ?", [id]);
     }
 
     return id;

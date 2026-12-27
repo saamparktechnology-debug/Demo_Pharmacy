@@ -31,6 +31,9 @@ export default function ReturnsPage() {
   const [selectedSale, setSelectedSale] = useState<SaleSummary | null>(null);
   const [saleItems, setSaleItems] = useState<SaleItemRow[]>([]);
   const [retQtys, setRetQtys] = useState<Record<number, number>>({});
+  const [restockQtys, setRestockQtys] = useState<Record<number, number>>({});
+  const [stockStep, setStockStep] = useState(false);
+  const [returnToStock, setReturnToStock] = useState<boolean | null>(null);
   const [reason, setReason] = useState("");
   const [refundOverride, setRefundOverride] = useState("");
   const [saving, setSaving] = useState(false);
@@ -59,6 +62,9 @@ export default function ReturnsPage() {
     setSelectedSale(null);
     setSaleItems([]);
     setRetQtys({});
+    setRestockQtys({});
+    setStockStep(false);
+    setReturnToStock(null);
     setReason("");
     setRefundOverride("");
     setSaleSearch("");
@@ -77,6 +83,9 @@ export default function ReturnsPage() {
     const init: Record<number, number> = {};
     for (const it of items) init[it.id] = 0;
     setRetQtys(init);
+    setRestockQtys(init);
+    setStockStep(false);
+    setReturnToStock(null);
     setRefundOverride("");
   }
 
@@ -85,16 +94,31 @@ export default function ReturnsPage() {
     return sum + q * Number(it.mrp);
   }, 0);
 
-  async function submitReturn(e: React.FormEvent) {
+  function goToStockStep(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSale) return;
-    const chosen = Object.entries(retQtys)
-      .filter(([, q]) => q > 0)
-      .map(([siId, quantity]) => ({ sale_item_id: Number(siId), quantity }));
+    const chosen = Object.entries(retQtys).filter(([, q]) => q > 0);
     if (chosen.length === 0) {
       setErr("Please select at least 1 item quantity to return.");
       return;
     }
+    setErr("");
+    const initRestock: Record<number, number> = {};
+    for (const [siId, q] of chosen) initRestock[Number(siId)] = q;
+    setRestockQtys(initRestock);
+    setReturnToStock(null);
+    setStockStep(true);
+  }
+
+  async function confirmReturn() {
+    if (!selectedSale || returnToStock === null) return;
+    const chosen = Object.entries(retQtys)
+      .filter(([, q]) => q > 0)
+      .map(([siId, quantity]) => ({
+        sale_item_id: Number(siId),
+        quantity,
+        restock_qty: returnToStock ? Math.min(quantity, Math.max(0, restockQtys[Number(siId)] ?? quantity)) : 0,
+      }));
     setSaving(true);
     setErr("");
     try {
@@ -107,6 +131,7 @@ export default function ReturnsPage() {
           reason: reason.trim() || "Counter return",
           refund_amount: finalRefund,
           status: "processed",
+          return_to_stock: returnToStock,
           items: chosen,
         }),
       });
@@ -247,8 +272,8 @@ export default function ReturnsPage() {
                     </table>
                   </div>
                 </>
-              ) : (
-                <form onSubmit={submitReturn}>
+              ) : !stockStep ? (
+                <form onSubmit={goToStockStep}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--g1)", padding: "10px 14px", borderRadius: "var(--r)", border: "1px solid var(--g3)", marginBottom: 14 }}>
                     <div>
                       <div className="fw-600">{invNo(selectedSale.id)} &bull; {selectedSale.customer_name || "Walk-in"}</div>
@@ -307,10 +332,85 @@ export default function ReturnsPage() {
                     </div>
                   </div>
 
-                  <button type="submit" className="btn btn-primary btn-block" disabled={saving}>
-                    {saving ? "Processing Return..." : "Process Return & Restore Stock"}
+                  <button type="submit" className="btn btn-primary btn-block">
+                    Process Return
                   </button>
                 </form>
+              ) : (
+                <div>
+                  <div style={{ marginBottom: 14 }}>
+                    <div className="fw-600" style={{ fontSize: ".98rem", color: "var(--navy)" }}>Return to Sellable Stock?</div>
+                    <p style={{ fontSize: ".84rem", color: "var(--g6)", marginTop: 4 }}>
+                      Choose whether the returned medicine(s) should be added back to active batch stock or not (e.g. if damaged/expired).
+                    </p>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+                    <button
+                      type="button"
+                      className={`btn ${returnToStock === true ? "btn-primary" : "btn-ghost"}`}
+                      style={{ padding: "12px 14px", justifyContent: "center" }}
+                      onClick={() => setReturnToStock(true)}
+                    >
+                      Yes, Return to Stock
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn ${returnToStock === false ? "btn-danger" : "btn-ghost"}`}
+                      style={{ padding: "12px 14px", justifyContent: "center" }}
+                      onClick={() => setReturnToStock(false)}
+                    >
+                      No, Do Not Return to Stock
+                    </button>
+                  </div>
+
+                  {returnToStock === true && (
+                    <div className="table-wrap" style={{ marginBottom: 16 }}>
+                      <table className="tbl">
+                        <thead><tr><th>Medicine</th><th>Batch</th><th className="tr">Returned Qty</th><th className="tr">Return to Stock Qty</th></tr></thead>
+                        <tbody>
+                          {saleItems.filter((it) => (retQtys[it.id] || 0) > 0).map((it) => {
+                            const maxRet = retQtys[it.id] || 0;
+                            return (
+                              <tr key={it.id}>
+                                <td className="fw-600">{it.medicine_name}</td>
+                                <td>{it.batch_no || "—"}</td>
+                                <td className="tr">{maxRet}</td>
+                                <td className="tr">
+                                  <input
+                                    type="number"
+                                    className="form-control"
+                                    style={{ width: 78, display: "inline-block", padding: "4px 8px", textAlign: "center" }}
+                                    min={0}
+                                    max={maxRet}
+                                    value={restockQtys[it.id] ?? maxRet}
+                                    onChange={(e) => setRestockQtys((prev) => ({
+                                      ...prev,
+                                      [it.id]: Math.min(maxRet, Math.max(0, Number(e.target.value || 0))),
+                                    }))}
+                                  />
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button type="button" className="btn btn-ghost" onClick={() => setStockStep(false)}>Back</button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ flex: 1 }}
+                      disabled={returnToStock === null || saving}
+                      onClick={confirmReturn}
+                    >
+                      {saving ? "Processing..." : "Confirm & Complete Return"}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           </div>
