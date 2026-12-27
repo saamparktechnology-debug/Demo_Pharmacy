@@ -1,0 +1,86 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { User, Lock, Eye, EyeOff } from "lucide-react";
+import { AuthShowcase } from "@/components/AuthShowcase";
+import { withBase } from "@/lib/format";
+
+export default function SupplierLoginPage() {
+  const router = useRouter();
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch(withBase("/api/auth/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ portal: "supplier", login, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Sign in failed.");
+        setLoading(false);
+        return;
+      }
+      router.replace("/supplier");
+    } catch {
+      setError("Network error.");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <div className="auth-shell">
+        <AuthShowcase />
+        <div className="auth-card">
+          <h2 className="auth-h2">Supplier Portal</h2>
+          <p className="auth-sub">Sign in to SAAMPARK Pharmacy Supplier Desk</p>
+          {error && <div className="alert alert-danger">{error}</div>}
+          <form onSubmit={onSubmit}>
+            <div className="form-group">
+              <label className="form-label">Username or Email</label>
+              <div className="auth-input-wrap">
+                <span className="auth-input-ico"><User size={17} /></span>
+                <input type="text" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="Supplier username" required autoFocus />
+              </div>
+            </div>
+            <div className="form-group" style={{ marginBottom: 20 }}>
+              <label className="form-label">Password</label>
+              <div className="auth-input-wrap">
+                <span className="auth-input-ico"><Lock size={17} /></span>
+                <input type={showPwd ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required />
+                <button type="button" className="auth-eye-btn" onClick={() => setShowPwd((v) => !v)}>
+                  {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+            <button type="submit" className="btn btn-glass-primary btn-block btn-lg" disabled={loading}>
+              {loading ? "Signing In..." : "Sign In"}
+            </button>
+            <div style={{ textAlign: "right", marginTop: 10 }}>
+              <Link href="/forgot-password?portal=supplier" style={{ fontSize: ".82rem", color: "#99f6e4" }}>
+                Forgot password?
+              </Link>
+            </div>
+          </form>
+          <div className="auth-divider">Other Portals</div>
+          <div className="portal-pills">
+            <Link href="/login" className="portal-pill">Admin Portal</Link>
+            <Link href="/customer-login" className="portal-pill">Patient Portal</Link>
+          </div>
+          <div className="auth-footer">&copy; {new Date().getFullYear()} SAAMPARK Pharmacy</div>
+        </div>
+      </div>
+    </div>
+  );
+}

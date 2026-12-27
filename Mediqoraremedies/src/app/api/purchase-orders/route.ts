@@ -1,0 +1,136 @@
+import { NextRequest, NextResponse } from "next/server";
+import { query, queryOne, execute, transaction } from "@db/index";
+import { requireApiSession } from "@/lib/api";
+
+export async function GET() {
+  const auth = await requireApiSession(["admin", "staff", "supplier"]);
+  if ("error" in auth) return auth.error;
+
+  const isSupplier = auth.session.role === "supplier";
+  const pos = isSupplier
+    ? await query(
+        `SELECT po.*, s.name AS supplier_name FROM purchase_orders po
+         LEFT JOIN suppliers s ON s.id = po.supplier_id
+         WHERE po.supplier_id = ? ORDER BY po.id DESC`,
+        [auth.session.supplierId || 0]
+      )
+    : await query(
+        `SELECT po.*, s.name AS supplier_name FROM purchase_orders po
+         LEFT JOIN suppliers s ON s.id = po.supplier_id
+         ORDER BY po.id DESC`
+      );
+
+  const items = await query(
+    `SELECT pi.*, m.name AS medicine_name
+     FROM po_items pi
+     LEFT JOIN medicines m ON m.id = pi.medicine_id`
+  );
+
+  return NextResponse.json({ orders: pos, items });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireApiSession(["admin", "staff"]);
+  if ("error" in auth) return auth.error;
+
+  const body = await req.json();
+  const supplierId = Number(body.supplier_id);
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (!supplierId || items.length === 0) {
+    return NextResponse.json({ error: "Supplier and at least one item are required." }, { status: 400 });
+  }
+
+  const poId = await transaction(async (conn) => {
+    let total = 0;
+    for (const it of items) {
+      total += Number(it.quantity || 0) * Number(it.price || 0);
+    }
+    const [res] = await conn.execute(
+      `INSERT INTO purchase_orders (supplier_id, po_date, status, total, notes, created_at, updated_at)
+       VALUES (?, CURDATE(), 'pending', ?, ?, NOW(), NOW())`,
+      [supplierId, total, String(body.notes || "")]
+    );
+    const id = (res as { insertId: number }).insertId;
+    for (const it of items) {
+      await conn.execute(
+        `INSERT INTO po_items (po_id, medicine_id, quantity, price, mrp, received_qty, updated_at)
+         VALUES (?, ?, ?, ?, ?, 0, NOW())`,
+        [id, Number(it.medicine_id), Number(it.quantity), Number(it.price || 0), Number(it.mrp || 0)]
+      );
+    }
+    return id;
+  });
+
+  return NextResponse.json({ ok: true, id: poId });
+}
+
+export async function PUT(req: NextRequest) {
+  const auth = await requireApiSession(["admin", "staff", "supplier"]);
+  if ("error" in auth) return auth.error;
+
+  const body = await req.json();
+  const poId = Number(body.po_id);
+  const action = String(body.action || "");
+
+  const po = await queryOne<{ id: number; supplier_id: number; status: string }>(
+    "SELECT id, supplier_id, status FROM purchase_orders WHERE id = ?",
+    [poId]
+  );
+  if (!po) return NextResponse.json({ error: "Purchase order not found." }, { status: 404 });
+
+  if (auth.session.role === "supplier" && po.supplier_id !== auth.session.supplierId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (action === "save_prices" && auth.session.role === "supplier") {
+    const items = Array.isArray(body.items) ? body.items : [];
+    let total = 0;
+    for (const it of items) {
+      const price = Math.max(0, Number(it.price || 0));
+      const mrp = Math.max(0, Number(it.mrp || 0));
+      const itemRow = await queryOne<{ quantity: number }>(
+        "SELECT quantity FROM po_items WHERE id = ? AND po_id = ?",
+        [Number(it.id), poId]
+      );
+      if (itemRow) {
+        total += price * itemRow.quantity;
+        await execute("UPDATE po_items SET price=?, mrp=?, updated_at=NOW() WHERE id=? AND po_id=?", [
+          price,
+          mrp,
+          Number(it.id),
+          poId,
+        ]);
+      }
+    }
+    await execute("UPDATE purchase_orders SET total=?, status='quoted', updated_at=NOW() WHERE id=?", [total, poId]);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "ship" && (auth.session.role === "supplier" || auth.session.role === "admin")) {
+    await execute("UPDATE purchase_orders SET status='shipped', shipped_at=NOW(), updated_at=NOW() WHERE id=?", [poId]);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "receive" && (auth.session.role === "admin" || auth.session.role === "staff")) {
+    const items = await query<{ id: number; medicine_id: number; quantity: number; price: number; mrp: number }>(
+      "SELECT id, medicine_id, quantity, price, mrp FROM po_items WHERE po_id = ?",
+      [poId]
+    );
+    await transaction(async (conn) => {
+      for (const it of items) {
+        const batchNo = `PO${poId}-${it.medicine_id}`;
+        const expDate = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+        await conn.execute(
+          `INSERT INTO batches (medicine_id, batch_no, expiry_date, quantity, purchase_price, mrp, supplier_id, strip_qty, packing_type, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'Strip', NOW(), NOW())`,
+          [it.medicine_id, batchNo, expDate, it.quantity, it.price, it.mrp || it.price * 1.2, po.supplier_id]
+        );
+        await conn.execute("UPDATE po_items SET received_qty=?, updated_at=NOW() WHERE id=?", [it.quantity, it.id]);
+      }
+      await conn.execute("UPDATE purchase_orders SET status='received', received_at=NOW(), updated_at=NOW() WHERE id=?", [poId]);
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+}
