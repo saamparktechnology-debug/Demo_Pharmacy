@@ -2,9 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne, execute, transaction } from "@db/index";
 import { requireApiSession } from "@/lib/api";
 
+async function ensurePoUnitColumn() {
+  const col = await queryOne("SHOW COLUMNS FROM po_items LIKE 'unit'");
+  if (!col) {
+    await execute("ALTER TABLE po_items ADD COLUMN unit VARCHAR(50) DEFAULT 'Strip' AFTER quantity");
+  }
+}
+
 export async function GET() {
   const auth = await requireApiSession(["admin", "staff", "supplier"]);
   if ("error" in auth) return auth.error;
+  await ensurePoUnitColumn();
 
   const isSupplier = auth.session.role === "supplier";
   const pos = isSupplier
@@ -32,6 +40,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const auth = await requireApiSession(["admin", "staff"]);
   if ("error" in auth) return auth.error;
+  await ensurePoUnitColumn();
 
   const body = await req.json();
   const supplierId = Number(body.supplier_id);
@@ -53,9 +62,9 @@ export async function POST(req: NextRequest) {
     const id = (res as { insertId: number }).insertId;
     for (const it of items) {
       await conn.execute(
-        `INSERT INTO po_items (po_id, medicine_id, quantity, price, mrp, received_qty, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, NOW())`,
-        [id, Number(it.medicine_id), Number(it.quantity), Number(it.price || 0), Number(it.mrp || 0)]
+        `INSERT INTO po_items (po_id, medicine_id, quantity, unit, price, mrp, received_qty, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, NOW())`,
+        [id, Number(it.medicine_id), Number(it.quantity), String(it.unit || "Strip"), Number(it.price || 0), Number(it.mrp || 0)]
       );
     }
     return id;
@@ -67,6 +76,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const auth = await requireApiSession(["admin", "staff", "supplier"]);
   if ("error" in auth) return auth.error;
+  await ensurePoUnitColumn();
 
   const body = await req.json();
   const poId = Number(body.po_id);
@@ -112,8 +122,8 @@ export async function PUT(req: NextRequest) {
   }
 
   if (action === "receive" && (auth.session.role === "admin" || auth.session.role === "staff")) {
-    const items = await query<{ id: number; medicine_id: number; quantity: number; price: number; mrp: number }>(
-      "SELECT id, medicine_id, quantity, price, mrp FROM po_items WHERE po_id = ?",
+    const items = await query<{ id: number; medicine_id: number; quantity: number; unit: string; price: number; mrp: number }>(
+      "SELECT id, medicine_id, quantity, unit, price, mrp FROM po_items WHERE po_id = ?",
       [poId]
     );
     await transaction(async (conn) => {
@@ -122,8 +132,8 @@ export async function PUT(req: NextRequest) {
         const expDate = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
         await conn.execute(
           `INSERT INTO batches (medicine_id, batch_no, expiry_date, quantity, purchase_price, mrp, supplier_id, strip_qty, packing_type, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'Strip', NOW(), NOW())`,
-          [it.medicine_id, batchNo, expDate, it.quantity, it.price, it.mrp || it.price * 1.2, po.supplier_id]
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())`,
+          [it.medicine_id, batchNo, expDate, it.quantity, it.price, it.mrp || it.price * 1.2, po.supplier_id, it.unit || "Strip"]
         );
         await conn.execute("UPDATE po_items SET received_qty=?, updated_at=NOW() WHERE id=?", [it.quantity, it.id]);
       }

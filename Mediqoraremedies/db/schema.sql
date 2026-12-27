@@ -199,6 +199,7 @@ CREATE TABLE IF NOT EXISTS `po_items` (
   `po_id` INT NOT NULL,
   `medicine_id` INT NOT NULL,
   `quantity` INT NOT NULL,
+  `unit` VARCHAR(50) DEFAULT 'Strip',
   `price` DECIMAL(10,2) DEFAULT 0,
   `mrp` DECIMAL(10,4) DEFAULT 0,
   `received_qty` INT DEFAULT 0,
