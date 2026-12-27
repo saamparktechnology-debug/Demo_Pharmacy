@@ -51,14 +51,14 @@ export default function CustomerLoginPage() {
               <label className="form-label">Email Address</label>
               <div className="auth-input-wrap">
                 <span className="auth-input-ico"><Mail size={17} /></span>
-                <input type="email" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="you@example.com" required autoFocus />
+                <input type="email" value={login} onChange={(e) => setLogin(e.target.value.trimStart())} onBlur={(e) => setLogin(e.target.value.trim())} onPaste={(e) => { e.preventDefault(); setLogin(e.clipboardData.getData("text").trim()); }} placeholder="you@example.com" required autoFocus />
               </div>
             </div>
             <div className="form-group" style={{ marginBottom: 20 }}>
               <label className="form-label">Password</label>
               <div className="auth-input-wrap">
                 <span className="auth-input-ico"><Lock size={17} /></span>
-                <input type={showPwd ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" required />
+                <input type={showPwd ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} onPaste={(e) => { e.preventDefault(); setPassword(e.clipboardData.getData("text").trim()); }} placeholder="Password" required />
                 <button type="button" className="auth-eye-btn" onClick={() => setShowPwd((v) => !v)}>
                   {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>

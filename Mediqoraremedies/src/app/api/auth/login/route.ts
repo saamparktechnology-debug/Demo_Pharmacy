@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const portal = (body.portal || "admin") as "admin" | "supplier" | "customer";
     const login = String(body.login || "").trim();
-    const password = String(body.password || "");
+    const password = String(body.password || "").trim();
 
     if (!login || !password) {
       return NextResponse.json({ error: "Please enter your credentials." }, { status: 400 });

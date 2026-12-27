@@ -54,7 +54,9 @@ export default function AdminLoginPage() {
                 <input
                   type="text"
                   value={login}
-                  onChange={(e) => setLogin(e.target.value)}
+                  onChange={(e) => setLogin(e.target.value.trimStart())}
+                  onBlur={(e) => setLogin(e.target.value.trim())}
+                  onPaste={(e) => { e.preventDefault(); setLogin(e.clipboardData.getData("text").trim()); }}
                   placeholder="Username or Email"
                   required
                   autoFocus
@@ -69,6 +71,7 @@ export default function AdminLoginPage() {
                   type={showPwd ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onPaste={(e) => { e.preventDefault(); setPassword(e.clipboardData.getData("text").trim()); }}
                   placeholder="Password"
                   required
                 />
