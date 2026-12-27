@@ -162,7 +162,7 @@ export default function MedicinesPage() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">GST %</label>
-                    <input className="form-control" type="number" step="0.01" value={form.gst_percent} onChange={(e) => setForm({ ...form, gst_percent: Number(e.target.value) })} />
+                    <input className="form-control" type="number" step="0.01" placeholder="12" value={form.gst_percent || ""} onChange={(e) => setForm({ ...form, gst_percent: e.target.value === "" ? 0 : Number(e.target.value) })} />
                   </div>
                 </div>
                 <div className="form-group">

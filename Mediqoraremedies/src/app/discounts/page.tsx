@@ -46,9 +46,9 @@ export default function DiscountsPage() {
               <div className="form-group"><label className="form-label">Rule Name *</label><input className="form-control" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
               <div className="form-row-2">
                 <div className="form-group"><label className="form-label">Type</label><select className="form-control" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option value="percent">Percent (%)</option><option value="flat">Flat (₹)</option></select></div>
-                <div className="form-group"><label className="form-label">Value</label><input className="form-control" type="number" step="0.01" value={form.value} onChange={(e) => setForm({ ...form, value: Number(e.target.value) })} required /></div>
+                <div className="form-group"><label className="form-label">Value</label><input className="form-control" type="number" step="0.01" placeholder="0" value={form.value || ""} onChange={(e) => setForm({ ...form, value: e.target.value === "" ? 0 : Number(e.target.value) })} required /></div>
               </div>
-              <div className="form-group"><label className="form-label">Min Bill (₹)</label><input className="form-control" type="number" value={form.min_amount} onChange={(e) => setForm({ ...form, min_amount: Number(e.target.value) })} /></div>
+              <div className="form-group"><label className="form-label">Min Bill (₹)</label><input className="form-control" type="number" placeholder="0" value={form.min_amount || ""} onChange={(e) => setForm({ ...form, min_amount: e.target.value === "" ? 0 : Number(e.target.value) })} /></div>
               <button type="submit" className="btn btn-primary">Save Rule</button>
             </form>
           </div>

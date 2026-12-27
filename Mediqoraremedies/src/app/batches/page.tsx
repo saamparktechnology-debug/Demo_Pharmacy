@@ -134,7 +134,7 @@ export default function BatchesPage() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">Quantity (Units) *</label>
-                    <input className="form-control" type="number" min={1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} required />
+                    <input className="form-control" type="number" min={1} placeholder="0" value={form.quantity || ""} onChange={(e) => setForm({ ...form, quantity: e.target.value === "" ? 0 : Number(e.target.value) })} required />
                   </div>
                 </div>
                 <div className="form-row-2">
@@ -150,11 +150,11 @@ export default function BatchesPage() {
                 <div className="form-row-2">
                   <div className="form-group">
                     <label className="form-label">Purchase Price/Unit (GST Incl.)</label>
-                    <input className="form-control" type="number" step="0.01" value={form.purchase_price} onChange={(e) => setForm({ ...form, purchase_price: Number(e.target.value) })} />
+                    <input className="form-control" type="number" step="0.01" placeholder="0" value={form.purchase_price || ""} onChange={(e) => setForm({ ...form, purchase_price: e.target.value === "" ? 0 : Number(e.target.value) })} />
                   </div>
                   <div className="form-group">
                     <label className="form-label">MRP/Unit * (GST Incl.)</label>
-                    <input className="form-control" type="number" step="0.01" value={form.mrp} onChange={(e) => setForm({ ...form, mrp: Number(e.target.value) })} required />
+                    <input className="form-control" type="number" step="0.01" placeholder="0" value={form.mrp || ""} onChange={(e) => setForm({ ...form, mrp: e.target.value === "" ? 0 : Number(e.target.value) })} required />
                   </div>
                 </div>
                 <div className="form-group">

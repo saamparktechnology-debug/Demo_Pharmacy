@@ -203,7 +203,7 @@ export default function SalesPOSPage() {
             <div className="form-row-2">
               <div className="form-group">
                 <label className="form-label">Discount %</label>
-                <input className="form-control" type="number" min={0} max={100} step="0.5" value={discPct} onChange={(e) => setDiscPct(Number(e.target.value))} />
+                <input className="form-control" type="number" min={0} max={100} step="0.5" placeholder="0" value={discPct || ""} onChange={(e) => setDiscPct(e.target.value === "" ? 0 : Number(e.target.value))} />
               </div>
               <div className="form-group">
                 <label className="form-label">Payment</label>

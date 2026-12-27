@@ -62,7 +62,7 @@ export default function AdjustStockPage() {
                 </div>
                 <div className="form-group">
                   <label className="form-label">Quantity</label>
-                  <input className="form-control" type="number" min={1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} required />
+                  <input className="form-control" type="number" min={1} placeholder="1" value={form.quantity || ""} onChange={(e) => setForm({ ...form, quantity: e.target.value === "" ? 0 : Number(e.target.value) })} required />
                 </div>
               </div>
               <div className="form-group">

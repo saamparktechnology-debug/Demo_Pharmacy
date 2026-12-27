@@ -102,8 +102,8 @@ export default function PurchaseOrdersPage() {
                   </select>
                 </div>
                 <div className="form-row-2">
-                  <div className="form-group"><label className="form-label">Quantity</label><input className="form-control" type="number" min={1} value={qty} onChange={(e) => setQty(Number(e.target.value))} required /></div>
-                  <div className="form-group"><label className="form-label">Unit Price (₹)</label><input className="form-control" type="number" step="0.01" value={price} onChange={(e) => setPrice(Number(e.target.value))} /></div>
+                  <div className="form-group"><label className="form-label">Quantity</label><input className="form-control" type="number" min={1} placeholder="1" value={qty || ""} onChange={(e) => setQty(e.target.value === "" ? 0 : Number(e.target.value))} required /></div>
+                  <div className="form-group"><label className="form-label">Unit Price (₹)</label><input className="form-control" type="number" step="0.01" placeholder="0" value={price || ""} onChange={(e) => setPrice(e.target.value === "" ? 0 : Number(e.target.value))} /></div>
                 </div>
                 <div className="form-group"><label className="form-label">Notes</label><textarea className="form-control" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
               </div>

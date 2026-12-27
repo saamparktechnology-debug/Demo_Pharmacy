@@ -55,7 +55,7 @@ export default function SettingsPage() {
               </div>
               <div className="form-row-2">
                 <div className="form-group"><label className="form-label">Currency</label><input className="form-control" value="â‚¹ INR â€” Indian Rupee" disabled /></div>
-                <div className="form-group"><label className="form-label">Low Stock Alert Qty</label><input className="form-control" type="number" value={form.low_qty || 10} onChange={(e) => setForm({ ...form, low_qty: Number(e.target.value) })} /></div>
+                <div className="form-group"><label className="form-label">Low Stock Alert Qty</label><input className="form-control" type="number" placeholder="10" value={form.low_qty || ""} onChange={(e) => setForm({ ...form, low_qty: e.target.value === "" ? 0 : Number(e.target.value) })} /></div>
               </div>
             </div>
           </div>
@@ -66,7 +66,7 @@ export default function SettingsPage() {
               <div className="alert alert-info">Storage Engine: <strong>MySQL (Pool Connected)</strong></div>
               <div className="form-row-2">
                 <div className="form-group"><label className="form-label">SMTP Host</label><input className="form-control" value={form.smtp_host || ""} onChange={(e) => setForm({ ...form, smtp_host: e.target.value })} /></div>
-                <div className="form-group"><label className="form-label">SMTP Port</label><input className="form-control" type="number" value={form.smtp_port || 587} onChange={(e) => setForm({ ...form, smtp_port: Number(e.target.value) })} /></div>
+                <div className="form-group"><label className="form-label">SMTP Port</label><input className="form-control" type="number" placeholder="587" value={form.smtp_port || ""} onChange={(e) => setForm({ ...form, smtp_port: e.target.value === "" ? 0 : Number(e.target.value) })} /></div>
               </div>
               <div className="form-row-2">
                 <div className="form-group"><label className="form-label">SMTP User (Email)</label><input className="form-control" value={form.smtp_user || ""} onChange={(e) => setForm({ ...form, smtp_user: e.target.value })} placeholder="your@gmail.com" /></div>
