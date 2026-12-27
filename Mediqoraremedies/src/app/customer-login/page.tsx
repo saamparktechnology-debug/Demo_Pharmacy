@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, Lock, Eye, EyeOff } from "lucide-react";
-import { AuthShowcase } from "@/components/AuthShowcase";
+import { AuthBrand } from "@/components/AuthBrand";
 import { withBase } from "@/lib/format";
 
 export default function CustomerLoginPage() {
@@ -14,6 +14,13 @@ export default function CustomerLoginPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [flipping, setFlipping] = useState(false);
+
+  function goForgot(e: React.MouseEvent) {
+    e.preventDefault();
+    setFlipping(true);
+    setTimeout(() => router.push("/forgot-password?portal=customer"), 400);
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,9 +47,9 @@ export default function CustomerLoginPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-shell">
-        <AuthShowcase />
-        <div className="auth-card">
+      <div className="auth-shell-single">
+        <div className={`auth-card ${flipping ? "auth-flip-out" : ""}`}>
+          <AuthBrand />
           <h2 className="auth-h2">Customer Portal</h2>
           <p className="auth-sub">Access your purchase history and orders</p>
           {error && <div className="alert alert-danger">{error}</div>}
@@ -68,7 +75,7 @@ export default function CustomerLoginPage() {
               {loading ? "Signing In..." : "Sign In"}
             </button>
             <div style={{ textAlign: "right", marginTop: 10 }}>
-              <Link href="/forgot-password?portal=customer" style={{ fontSize: ".82rem", color: "#99f6e4" }}>
+              <Link href="/forgot-password?portal=customer" onClick={goForgot} style={{ fontSize: ".82rem", color: "#99f6e4" }}>
                 Forgot password?
               </Link>
             </div>

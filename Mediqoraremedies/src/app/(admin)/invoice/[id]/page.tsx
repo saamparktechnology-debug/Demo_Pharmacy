@@ -199,7 +199,7 @@ export default function InvoicePage() {
             </div>
 
             {/* Footer: Terms & Conditions + Totals + Authorized Digital Signature */}
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.25fr) minmax(0,.95fr)", gap: 20, alignItems: "start", borderTop: "1px solid var(--g3)", paddingTop: 18 }}>
+            <div className="invoice-footer-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.25fr) minmax(0,.95fr)", gap: 20, alignItems: "start", borderTop: "1px solid var(--g3)", paddingTop: 18 }}>
               <div>
                 <div style={{ fontSize: ".75rem", fontWeight: 700, color: "var(--navy)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>
                   Terms &amp; Conditions

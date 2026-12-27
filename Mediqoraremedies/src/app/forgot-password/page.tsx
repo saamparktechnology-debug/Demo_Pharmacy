@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Mail, KeyRound, Lock } from "lucide-react";
 import { withBase } from "@/lib/format";
+import { AuthBrand } from "@/components/AuthBrand";
 
 function ForgotPasswordForm() {
   const params = useSearchParams();
@@ -77,6 +78,7 @@ function ForgotPasswordForm() {
 
   return (
     <div className={`auth-card ${flipping ? "auth-flip-out" : ""}`}>
+      <AuthBrand />
       <h2 className="auth-h2">Forgot Password</h2>
       <p className="auth-sub">Reset your Mediqora Remedies account password</p>
       {err && <div className="alert alert-danger">{err}</div>}
@@ -127,7 +129,17 @@ function ForgotPasswordForm() {
 
       <div className="auth-divider">Back to Sign In</div>
       <div className="portal-pills">
-        <Link href={backHref} className="portal-pill full">Return to Login</Link>
+        <Link
+          href={backHref}
+          className="portal-pill full"
+          onClick={(e) => {
+            e.preventDefault();
+            setFlipping(true);
+            setTimeout(() => router.push(backHref), 400);
+          }}
+        >
+          Return to Login
+        </Link>
       </div>
     </div>
   );
