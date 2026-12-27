@@ -4,12 +4,18 @@ import React, { useEffect, useState } from "react";
 import { AdminShell } from "@/components/AdminShell";
 import { withBase } from "@/lib/format";
 
+const DEFAULT_TERMS =
+  "1. Goods once sold will not be taken back without the original invoice.\n2. Please verify batch number, expiry date, and medicines before leaving the counter.\n3. All disputes are subject to local jurisdiction.";
+
 export default function SettingsPage() {
   const [form, setForm] = useState({
     store_name: "Mediqora Remedies", store_address: "", store_phone: "", store_email: "",
     store_gst: "", store_dl: "", low_qty: 10, expiry_days: 90,
     smtp_host: "", smtp_port: 587, smtp_user: "", smtp_pass: "", smtp_from: "", smtp_name: "", smtp_secure: "tls",
     has_smtp_pass: false,
+    invoice_signatory: "",
+    invoice_signature_img: "",
+    invoice_terms: DEFAULT_TERMS,
   });
   const [msg, setMsg] = useState("");
 
@@ -18,10 +24,26 @@ export default function SettingsPage() {
       .then((r) => r.json())
       .then((d) => {
         if (d.settings) {
-          setForm((prev) => ({ ...prev, ...d.settings }));
+          setForm((prev) => ({
+            ...prev,
+            ...d.settings,
+            invoice_terms: d.settings.invoice_terms || DEFAULT_TERMS,
+          }));
         }
       });
   }, []);
+
+  function handleSignatureUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setForm((prev) => ({ ...prev, invoice_signature_img: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -36,7 +58,7 @@ export default function SettingsPage() {
 
   return (
     <AdminShell title="Settings">
-      <div className="page-hdr"><div><h1 className="page-title">Store Settings</h1><p className="page-sub">India GSTIN, Drug Licence, INR &amp; SMTP settings</p></div></div>
+      <div className="page-hdr"><div><h1 className="page-title">Store Settings</h1><p className="page-sub">India GSTIN, Drug Licence, Invoice Signature, Terms &amp; SMTP</p></div></div>
       {msg && <div className="alert alert-success">{msg}</div>}
       <form onSubmit={save}>
         <div className="dash-grid">
@@ -54,13 +76,54 @@ export default function SettingsPage() {
                 <div className="form-group"><label className="form-label">Drug Licence (DL) No.</label><input className="form-control" value={form.store_dl || ""} onChange={(e) => setForm({ ...form, store_dl: e.target.value })} /></div>
               </div>
               <div className="form-row-2">
-                <div className="form-group"><label className="form-label">Currency</label><input className="form-control" value="â‚¹ INR â€” Indian Rupee" disabled /></div>
+                <div className="form-group"><label className="form-label">Currency</label><input className="form-control" value="₹ INR — Indian Rupee" disabled /></div>
                 <div className="form-group"><label className="form-label">Low Stock Alert Qty</label><input className="form-control" type="number" placeholder="10" value={form.low_qty || ""} onChange={(e) => setForm({ ...form, low_qty: e.target.value === "" ? 0 : Number(e.target.value) })} /></div>
               </div>
             </div>
           </div>
 
           <div className="card">
+            <div className="card-hdr"><div className="card-title">Invoice Signature &amp; Terms</div></div>
+            <div className="card-body">
+              <div className="form-group">
+                <label className="form-label">Authorized Signatory Name / Title</label>
+                <input
+                  className="form-control"
+                  placeholder="e.g. Supriyo Naskar (Registered Pharmacist)"
+                  value={form.invoice_signatory || ""}
+                  onChange={(e) => setForm({ ...form, invoice_signatory: e.target.value })}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Digital Signature Image (Optional PNG/JPG)</label>
+                <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  <input type="file" accept="image/*" className="form-control" style={{ flex: 1 }} onChange={handleSignatureUpload} />
+                  {form.invoice_signature_img && (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ ...form, invoice_signature_img: "" })}>
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {form.invoice_signature_img && (
+                  <div style={{ marginTop: 8, padding: 8, background: "var(--g1)", border: "1px solid var(--g3)", borderRadius: "var(--r)", display: "inline-block" }}>
+                    <img src={form.invoice_signature_img} alt="Digital Signature Preview" style={{ maxHeight: 54, objectFit: "contain" }} />
+                  </div>
+                )}
+              </div>
+              <div className="form-group">
+                <label className="form-label">Terms &amp; Conditions (Shown on Invoice)</label>
+                <textarea
+                  className="form-control"
+                  rows={4}
+                  value={form.invoice_terms || ""}
+                  onChange={(e) => setForm({ ...form, invoice_terms: e.target.value })}
+                  placeholder={DEFAULT_TERMS}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="card" style={{ gridColumn: "1 / -1" }}>
             <div className="card-hdr"><div className="card-title">Database &amp; SMTP</div></div>
             <div className="card-body">
               <div className="alert alert-info">Storage Engine: <strong>MySQL (Pool Connected)</strong></div>
