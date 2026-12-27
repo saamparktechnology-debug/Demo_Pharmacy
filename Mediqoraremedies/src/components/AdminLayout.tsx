@@ -72,12 +72,40 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
   const [storeName, setStoreName] = useState("Mediqora Remedies");
   const [badges, setBadges] = useState<Record<string, number>>({});
+  const [seenBadges, setSeenBadges] = useState<Record<string, number>>({});
 
-  function loadBadges() {
+  function readSeen(): Record<string, number> {
+    try {
+      return JSON.parse(localStorage.getItem("mediqora_seen_badges") || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function writeSeen(next: Record<string, number>) {
+    setSeenBadges(next);
+    try {
+      localStorage.setItem("mediqora_seen_badges", JSON.stringify(next));
+    } catch {}
+  }
+
+  function loadBadges(currentPath?: string) {
     fetch(withBase("/api/sidebar-badges"))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.badges) setBadges(d.badges);
+        if (!d?.badges) return;
+        const incoming: Record<string, number> = d.badges;
+        setBadges(incoming);
+        const prevSeen = readSeen();
+        const nextSeen: Record<string, number> = { ...prevSeen };
+        for (const [k, v] of Object.entries(incoming)) {
+          if ((nextSeen[k] ?? 0) > v) nextSeen[k] = v;
+        }
+        const activePath = currentPath || window.location.pathname;
+        if (activePath && incoming[activePath] !== undefined) {
+          nextSeen[activePath] = incoming[activePath];
+        }
+        writeSeen(nextSeen);
       })
       .catch(() => {});
   }
@@ -86,6 +114,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     if (window.innerWidth > 1024 && localStorage.getItem("mediqora_sb_collapsed") === "1") {
       document.body.classList.add("sb-collapsed");
     }
+    setSeenBadges(readSeen());
     fetch(withBase("/api/auth/me"))
       .then((r) => r.json())
       .then((d) => {
@@ -98,8 +127,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
-    loadBadges();
-    const timer = setInterval(loadBadges, 30000);
+    loadBadges(pathname);
+    const timer = setInterval(() => loadBadges(), 30000);
     const onRefresh = () => loadBadges();
     window.addEventListener("mediqora:refresh-badges", onRefresh);
     return () => {
@@ -109,7 +138,11 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => {
-    loadBadges();
+    if (badges[pathname] !== undefined) {
+      const nextSeen = { ...readSeen(), [pathname]: badges[pathname] };
+      writeSeen(nextSeen);
+    }
+    loadBadges(pathname);
   }, [pathname]);
 
   function handleToggle() {
@@ -131,7 +164,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     items
       .filter((it) => !it.adminOnly || isAdmin)
       .map((it) => {
-        const count = badges[it.href] || 0;
+        const total = badges[it.href] || 0;
+        const seen = seenBadges[it.href] || 0;
+        const count = pathname === it.href ? 0 : Math.max(0, total - seen);
         return (
           <li key={it.href}>
             <Link

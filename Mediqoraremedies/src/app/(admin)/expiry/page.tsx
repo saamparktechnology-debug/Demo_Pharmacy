@@ -13,9 +13,18 @@ export default function ExpiryPage() {
       .then((d) => setBatches(d.batches || []));
   }, []);
 
+  const alertCount = batches.filter((b) => daysLeft(String(b.expiry_date)) <= 90).length;
+
   return (
     <AdminShell title="Expiry Report">
-      <div className="page-hdr"><div><h1 className="page-title">Expiry Report</h1><p className="page-sub">Batches sorted by nearest expiry date</p></div></div>
+      <div className="page-hdr">
+        <div><h1 className="page-title">Expiry Report</h1><p className="page-sub">Batches sorted by nearest expiry date</p></div>
+        {alertCount > 0 && (
+          <span className="chip chip-red" style={{ fontSize: ".85rem", padding: "6px 12px" }}>
+            {alertCount} Expiring / Expired
+          </span>
+        )}
+      </div>
       <div className="card">
         <div className="card-body p0">
           <div className="table-wrap">

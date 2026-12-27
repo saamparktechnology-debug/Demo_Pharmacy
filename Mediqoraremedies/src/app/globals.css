@@ -141,7 +141,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.86rem}
 .tbl th{background:var(--g1);border-bottom:2px solid var(--g3);padding:10px 15px;font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.055em;color:var(--g5);text-align:left;white-space:nowrap}
 .tbl td{padding:12px 15px;border-bottom:1px solid var(--g3);vertical-align:middle}
 .tbl tbody tr:hover td{background:var(--g1)}
-.tr{text-align:right} .tc{text-align:center}
+.tr,.tbl th.tr,.tbl td.tr{text-align:right} .tc,.tbl th.tc,.tbl td.tc{text-align:center}
 
 .chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;font-size:.7rem;font-weight:700;white-space:nowrap}
 .chip-blue{background:#dbeafe;color:#1d4ed8} .chip-navy{background:var(--navy-lt);color:var(--navy)}

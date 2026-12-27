@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query, queryOne, execute } from "@db/index";
+import { query, queryOne, execute, transaction } from "@db/index";
 import { requireApiSession } from "@/lib/api";
 
 export async function GET() {
@@ -9,13 +9,13 @@ export async function GET() {
   const isCust = auth.session.role === "customer";
   const returns = isCust
     ? await query(
-        `SELECT r.*, c.name AS customer_name FROM \`returns\` r
+        `SELECT r.*, c.name AS customer_name, c.phone AS customer_phone FROM \`returns\` r
          LEFT JOIN customers c ON c.id = r.customer_id
          WHERE r.customer_id = ? ORDER BY r.id DESC`,
         [auth.session.id]
       )
     : await query(
-        `SELECT r.*, c.name AS customer_name FROM \`returns\` r
+        `SELECT r.*, c.name AS customer_name, c.phone AS customer_phone FROM \`returns\` r
          LEFT JOIN customers c ON c.id = r.customer_id
          ORDER BY r.id DESC`
       );
@@ -38,13 +38,58 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const refund = Math.min(Number(body.refund_amount || sale.grand_total), Number(sale.grand_total));
-  const res = await execute(
-    `INSERT INTO \`returns\` (sale_id, reason, refund_amount, status, requested_by, customer_id, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, 'pending', ?, ?, ?, NOW(), NOW())`,
-    [saleId, String(body.reason || ""), refund, auth.session.role, sale.customer_id, auth.session.id]
-  );
-  return NextResponse.json({ ok: true, id: res.insertId });
+  const isStaff = auth.session.role === "admin" || auth.session.role === "staff";
+  const status = isStaff && body.status === "processed" ? "processed" : "pending";
+  const items = Array.isArray(body.items) ? body.items : [];
+  const refund = Math.min(Math.max(0, Number(body.refund_amount ?? sale.grand_total)), Number(sale.grand_total));
+
+  const retId = await transaction(async (conn) => {
+    const [res] = await conn.execute(
+      `INSERT INTO \`returns\` (sale_id, reason, refund_amount, status, stock_adjusted, requested_by, customer_id, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+      [
+        saleId,
+        String(body.reason || ""),
+        refund,
+        status,
+        status === "processed" && items.length > 0 ? 1 : 0,
+        auth.session.role,
+        sale.customer_id,
+        auth.session.id,
+      ]
+    );
+    const id = (res as { insertId: number }).insertId;
+
+    for (const it of items) {
+      const siId = Number(it.sale_item_id);
+      const qty = Math.max(0, Number(it.quantity || 0));
+      if (!siId || qty <= 0) continue;
+
+      const [siRows] = await conn.query(
+        "SELECT id, batch_id, quantity, mrp FROM sales_items WHERE id = ? AND sale_id = ? LIMIT 1",
+        [siId, saleId]
+      );
+      const si = (siRows as { id: number; batch_id: number; quantity: number; mrp: number }[])[0];
+      if (!si) continue;
+
+      const retQty = Math.min(qty, Number(si.quantity));
+      const price = Math.round(Number(si.mrp) * retQty * 100) / 100;
+      await conn.execute(
+        "INSERT INTO return_items (return_id, sale_item_id, quantity, price) VALUES (?, ?, ?, ?)",
+        [id, si.id, retQty, price]
+      );
+      if (status === "processed") {
+        await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
+          retQty,
+          si.batch_id,
+        ]);
+      }
+    }
+
+    return id;
+  });
+
+  return NextResponse.json({ ok: true, id: retId });
 }
 
 export async function PUT(req: NextRequest) {
@@ -52,7 +97,33 @@ export async function PUT(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   const body = await req.json();
+  const id = Number(body.id);
   const status = ["pending", "processed", "rejected"].includes(body.status) ? body.status : "pending";
-  await execute("UPDATE `returns` SET status=?, updated_at=NOW() WHERE id=?", [status, Number(body.id)]);
+
+  await transaction(async (conn) => {
+    const [rRows] = await conn.query("SELECT id, status, stock_adjusted FROM `returns` WHERE id = ? FOR UPDATE", [id]);
+    const ret = (rRows as { id: number; status: string; stock_adjusted: number }[])[0];
+    if (!ret) return;
+
+    if (status === "processed" && !ret.stock_adjusted) {
+      const [riRows] = await conn.query(
+        `SELECT ri.quantity, si.batch_id
+         FROM return_items ri
+         JOIN sales_items si ON si.id = ri.sale_item_id
+         WHERE ri.return_id = ?`,
+        [id]
+      );
+      for (const ri of riRows as { quantity: number; batch_id: number }[]) {
+        await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
+          ri.quantity,
+          ri.batch_id,
+        ]);
+      }
+      await conn.execute("UPDATE `returns` SET status=?, stock_adjusted=1, updated_at=NOW() WHERE id=?", [status, id]);
+    } else {
+      await conn.execute("UPDATE `returns` SET status=?, updated_at=NOW() WHERE id=?", [status, id]);
+    }
+  });
+
   return NextResponse.json({ ok: true });
 }

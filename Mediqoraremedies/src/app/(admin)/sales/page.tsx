@@ -29,13 +29,14 @@ interface CartItem {
 export default function SalesPOSPage() {
   const router = useRouter();
   const [batches, setBatches] = useState<ActiveBatch[]>([]);
-  const [customers, setCustomers] = useState<{ id: number; name: string; phone: string }[]>([]);
+  const [customers, setCustomers] = useState<{ id: number; name: string; phone: string; email?: string }[]>([]);
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [custId, setCustId] = useState("");
   const [custName, setCustName] = useState("");
   const [custPhone, setCustPhone] = useState("");
   const [custEmail, setCustEmail] = useState("");
+  const [showCustSuggest, setShowCustSuggest] = useState(false);
   const [discPct, setDiscPct] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [upiRef, setUpiRef] = useState("");
@@ -239,8 +240,49 @@ export default function SalesPOSPage() {
                 <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--g6)", marginBottom: 8 }}>
                   New / Walk-in Customer Details (All Optional)
                 </div>
-                <div className="form-group" style={{ marginBottom: 8 }}>
-                  <input className="form-control" placeholder="Customer Name (Optional)" value={custName} onChange={(e) => setCustName(e.target.value)} />
+                <div className="form-group" style={{ marginBottom: 8, position: "relative" }}>
+                  <input
+                    className="form-control"
+                    placeholder="Customer Name (type 2+ letters for suggestions)"
+                    value={custName}
+                    onFocus={() => setShowCustSuggest(true)}
+                    onBlur={() => setTimeout(() => setShowCustSuggest(false), 180)}
+                    onChange={(e) => {
+                      setCustName(e.target.value);
+                      setShowCustSuggest(true);
+                    }}
+                  />
+                  {showCustSuggest && custName.trim().length >= 2 && (() => {
+                    const q = custName.trim().toLowerCase();
+                    const matches = customers
+                      .filter((c) => `${c.name} ${c.phone || ""} ${c.email || ""}`.toLowerCase().includes(q))
+                      .slice(0, 6);
+                    if (matches.length === 0) return null;
+                    return (
+                      <div style={{ position: "absolute", left: 0, right: 0, top: "100%", zIndex: 50, background: "#fff", border: "1px solid var(--g3)", borderRadius: "var(--r)", boxShadow: "0 8px 24px rgba(15,23,42,.12)", marginTop: 4, maxHeight: 200, overflowY: "auto" }}>
+                        {matches.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setCustId(String(c.id));
+                              setCustName(c.name);
+                              setCustPhone(c.phone || "");
+                              setCustEmail(c.email || "");
+                              setShowCustSuggest(false);
+                            }}
+                            style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 12px", background: "none", border: "none", borderBottom: "1px solid var(--g2)", cursor: "pointer", fontSize: ".82rem" }}
+                          >
+                            <div className="fw-600" style={{ color: "var(--navy)" }}>{c.name}</div>
+                            <div style={{ fontSize: ".73rem", color: "var(--g5)" }}>
+                              {c.phone || "No Phone"}{c.email ? ` • ${c.email}` : ""}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="form-row-2" style={{ marginBottom: 0 }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
