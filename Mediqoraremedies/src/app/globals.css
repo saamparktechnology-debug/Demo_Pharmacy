@@ -1,4 +1,4 @@
-/* SAAMPARK Pharmacy — Design System & Liquid Glass Auth */
+/* Mediqora Remedies â€” Design System & Liquid Glass Auth */
 :root{
   --navy:#0b2545; --navy-md:#133863; --navy-lt:#e8f0f8; --navy-dim:#b8cce0;
   --accent:#0f766e; --accent-lt:#ccfbf1;
@@ -23,7 +23,7 @@ a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 button,input,select,textarea{font-family:inherit}
 
-/* ── App layout ── */
+/* â”€â”€ App layout â”€â”€ */
 .app-layout{display:flex;min-height:100vh}
 .sidebar{
   width:var(--sb-w);background:linear-gradient(180deg,#08192d 0%,var(--sb-bg) 100%);
@@ -46,7 +46,7 @@ button,input,select,textarea{font-family:inherit}
 .ni{width:18px;height:18px;flex-shrink:0;opacity:.82;display:flex;align-items:center;justify-content:center}
 .sb-badge{margin-left:auto;background:#b91c1c;color:#fff;font-size:.62rem;font-weight:700;padding:1px 7px;border-radius:9999px;min-width:20px;text-align:center}
 
-/* ── Main & Topbar ── */
+/* â”€â”€ Main & Topbar â”€â”€ */
 .main-content{margin-left:var(--sb-w);flex:1;display:flex;flex-direction:column;min-width:0;transition:margin-left var(--t)}
 .topbar{height:68px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--g3);display:flex;align-items:center;gap:14px;padding:0 28px;position:sticky;top:0;z-index:200;box-shadow:0 1px 4px rgba(15,23,42,.04)}
 .topbar-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
@@ -75,7 +75,7 @@ button,input,select,textarea{font-family:inherit}
   body.sb-collapsed .sb-nav .ni{width:20px;height:20px;opacity:.9}
 }
 
-/* ── Page, Cards, Stats ── */
+/* â”€â”€ Page, Cards, Stats â”€â”€ */
 .page-wrap{padding:26px 28px;flex:1}
 .page-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
 .page-title{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;color:var(--g9)}
@@ -107,7 +107,7 @@ button,input,select,textarea{font-family:inherit}
 .pos-grid{display:grid;grid-template-columns:1fr 410px;gap:20px;align-items:start}
 .col-2{grid-column:span 2}
 
-/* ── Alerts, Buttons, Forms, Tables, Chips, Modals ── */
+/* â”€â”€ Alerts, Buttons, Forms, Tables, Chips, Modals â”€â”€ */
 .alert{display:flex;align-items:flex-start;gap:8px;padding:11px 15px;border-radius:var(--rl);margin-bottom:14px;font-size:.86rem;border:1px solid transparent}
 .alert-success{background:var(--green-lt);border-color:#bbf7d0;color:var(--green)}
 .alert-danger{background:var(--red-lt);border-color:#fecaca;color:var(--red)}
@@ -162,7 +162,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.86rem}
 .search-bar{display:flex;align-items:center;gap:8px;background:var(--g1);border:1.5px solid var(--g4);border-radius:9999px;padding:7px 14px;flex:1;min-width:0;max-width:360px}
 .search-bar input{background:none;border:none;outline:none;font-size:.86rem;flex:1;color:var(--g9)}
 
-/* ── Liquid Glass Auth Pages (only on login/register) ── */
+/* â”€â”€ Liquid Glass Auth Pages (only on login/register) â”€â”€ */
 .auth-page{
   min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:28px 20px;
   background:linear-gradient(135deg,rgba(6,22,36,.74) 0%,rgba(11,37,69,.62) 50%,rgba(13,66,60,.70) 100%),url('/img/pharmacy-bg.jpg') center/cover no-repeat fixed;
@@ -204,7 +204,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.86rem}
 .portal-pill.full{grid-column:span 2}
 .auth-footer{text-align:center;margin-top:16px;font-size:.74rem;color:rgba(255,255,255,.7)}
 
-/* ── Responsive ── */
+/* â”€â”€ Responsive â”€â”€ */
 @media(max-width:1024px){
   .sidebar{transform:translateX(-100%)}
   .sidebar.open{transform:translateX(0);box-shadow:var(--sh-lg)}

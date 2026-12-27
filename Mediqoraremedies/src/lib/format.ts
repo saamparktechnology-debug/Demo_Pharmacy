@@ -4,14 +4,14 @@ export function money(v: number | string | null | undefined): string {
 }
 
 export function dateF(d: string | null | undefined): string {
-  if (!d) return "—";
+  if (!d) return "â€”";
   const dt = new Date(d);
   if (isNaN(dt.getTime())) return String(d);
   return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export function dateTimeF(d: string | null | undefined): string {
-  if (!d) return "—";
+  if (!d) return "â€”";
   const dt = new Date(d);
   if (isNaN(dt.getTime())) return String(d);
   return dt.toLocaleString("en-IN", {
@@ -31,7 +31,7 @@ export function daysLeft(exp: string | null | undefined): number {
 
 export function invNo(id: number): string {
   const yr = new Date().getFullYear();
-  return `DRX-${yr}-${String(id).padStart(5, "0")}`;
+  return `MQR-${yr}-${String(id).padStart(5, "0")}`;
 }
 
 export function poNo(id: number): string {

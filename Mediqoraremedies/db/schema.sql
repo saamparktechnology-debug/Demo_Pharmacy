@@ -1,5 +1,5 @@
 -- ============================================================
--- SAAMPARK Pharmacy — MySQL Schema (MySQL 8.0+ & MariaDB)
+-- Mediqora Remedies â€” MySQL Schema (MySQL 8.0+ & MariaDB)
 -- ============================================================
 
 SET NAMES utf8mb4;
@@ -7,7 +7,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE IF NOT EXISTS `settings` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `store_name` VARCHAR(255) DEFAULT 'SAAMPARK Pharmacy',
+  `store_name` VARCHAR(255) DEFAULT 'Mediqora Remedies',
   `store_address` TEXT,
   `store_phone` VARCHAR(50),
   `store_email` VARCHAR(255),

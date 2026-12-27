@@ -74,7 +74,7 @@ function ForgotPasswordForm() {
   return (
     <div className="auth-card">
       <h2 className="auth-h2">Forgot Password</h2>
-      <p className="auth-sub">Reset your SAAMPARK Pharmacy account password</p>
+      <p className="auth-sub">Reset your Mediqora Remedies account password</p>
       {err && <div className="alert alert-danger">{err}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 

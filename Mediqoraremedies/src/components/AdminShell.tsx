@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Pill, Layers, SlidersHorizontal, Building2, ClipboardList,
   ShoppingCart, History, Users, RotateCcw, MessageSquare, Percent, BookOpen,
-  BarChart3, Clock, UserCog, Settings, LogOut, ShieldPlus
+  BarChart3, Clock, UserCog, Settings, LogOut
 } from "lucide-react";
 import { withBase } from "@/lib/format";
 
@@ -56,10 +56,10 @@ export function AdminShell({
   const router = useRouter();
   const [mobOpen, setMobOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
-  const [storeName, setStoreName] = useState("SAAMPARK Pharmacy");
+  const [storeName, setStoreName] = useState("Mediqora Remedies");
 
   useEffect(() => {
-    if (window.innerWidth > 1024 && localStorage.getItem("saampark_sb_collapsed") === "1") {
+    if (window.innerWidth > 1024 && localStorage.getItem("mediqora_sb_collapsed") === "1") {
       document.body.classList.add("sb-collapsed");
     }
     fetch(withBase("/api/auth/me"))
@@ -78,7 +78,7 @@ export function AdminShell({
   function handleToggle() {
     if (window.innerWidth > 1024) {
       const c = document.body.classList.toggle("sb-collapsed");
-      localStorage.setItem("saampark_sb_collapsed", c ? "1" : "0");
+      localStorage.setItem("mediqora_sb_collapsed", c ? "1" : "0");
     } else {
       setMobOpen((v) => !v);
     }
@@ -114,7 +114,9 @@ export function AdminShell({
       <div className={`mob-overlay ${mobOpen ? "open" : ""}`} onClick={() => setMobOpen(false)} />
       <nav className={`sidebar ${mobOpen ? "open" : ""}`} id="sidebar">
         <div className="sb-head">
-          <div className="sb-icon"><ShieldPlus size={20} /></div>
+          <div className="sb-icon" style={{ background: "rgba(255,255,255,.12)", padding: 5 }}>
+            <img src={withBase("/img/logo.png")} alt={storeName} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+          </div>
           <div>
             <span className="sb-title">{storeName}</span>
             <span className="sb-portal">{isAdmin ? "Admin Portal" : "Staff Portal"}</span>

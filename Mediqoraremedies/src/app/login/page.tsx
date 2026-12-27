@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
         <AuthShowcase />
         <div className="auth-card">
           <h2 className="auth-h2">Welcome Back</h2>
-          <p className="auth-sub">Sign in to SAAMPARK Pharmacy Admin &amp; Staff</p>
+          <p className="auth-sub">Sign in to Mediqora Remedies Admin &amp; Staff</p>
           {error && <div className="alert alert-danger">{error}</div>}
           <form onSubmit={onSubmit}>
             <div className="form-group">
@@ -96,7 +96,7 @@ export default function AdminLoginPage() {
             <Link href="/supplier-login" className="portal-pill">Supplier Portal</Link>
             <Link href="/customer-login" className="portal-pill">Patient Portal</Link>
           </div>
-          <div className="auth-footer">&copy; {new Date().getFullYear()} SAAMPARK Pharmacy</div>
+          <div className="auth-footer">&copy; {new Date().getFullYear()} Mediqora Remedies</div>
         </div>
       </div>
     </div>

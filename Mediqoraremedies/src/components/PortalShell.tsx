@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, ClipboardList, User, MessageSquare, RotateCcw, LogOut, ShieldPlus } from "lucide-react";
+import { LayoutDashboard, ClipboardList, User, MessageSquare, RotateCcw, LogOut } from "lucide-react";
 import { withBase } from "@/lib/format";
 
 export function PortalShell({
@@ -19,7 +19,7 @@ export function PortalShell({
   const router = useRouter();
   const [mobOpen, setMobOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string } | null>(null);
-  const [storeName, setStoreName] = useState("SAAMPARK Pharmacy");
+  const [storeName, setStoreName] = useState("Mediqora Remedies");
 
   useEffect(() => {
     fetch(withBase("/api/auth/me"))
@@ -63,7 +63,9 @@ export function PortalShell({
       <div className={`mob-overlay ${mobOpen ? "open" : ""}`} onClick={() => setMobOpen(false)} />
       <nav className={`sidebar ${mobOpen ? "open" : ""}`} style={{ background: type === "supplier" ? "#062319" : "#1e1038" }}>
         <div className="sb-head">
-          <div className="sb-icon"><ShieldPlus size={20} /></div>
+          <div className="sb-icon" style={{ background: "rgba(255,255,255,.12)", padding: 5 }}>
+            <img src={withBase("/img/logo.png")} alt={storeName} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+          </div>
           <div>
             <span className="sb-title">{storeName}</span>
             <span className="sb-portal">{type === "supplier" ? "Supplier Portal" : "Patient Portal"}</span>

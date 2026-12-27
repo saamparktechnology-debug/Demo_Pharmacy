@@ -78,7 +78,7 @@ export default function CustomerLoginPage() {
             <Link href="/login" className="portal-pill">Admin Portal</Link>
             <Link href="/supplier-login" className="portal-pill">Supplier Portal</Link>
           </div>
-          <div className="auth-footer">&copy; {new Date().getFullYear()} SAAMPARK Pharmacy</div>
+          <div className="auth-footer">&copy; {new Date().getFullYear()} Mediqora Remedies</div>
         </div>
       </div>
     </div>

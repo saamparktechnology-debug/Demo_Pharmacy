@@ -29,7 +29,7 @@ async function seed() {
     await execute(
       `INSERT INTO settings (store_name, store_email, store_address, store_phone, currency, low_qty, expiry_days, setup_done, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'INR', 10, 90, 1, NOW(), NOW())`,
-      ["SAAMPARK Pharmacy", "hiisupriya@gmail.com", "Kolkata, West Bengal, India", "+91 98000 00000"]
+      ["Mediqora Remedies", "hiisupriya@gmail.com", "Kolkata, West Bengal, India", "+91 98000 00000"]
     );
   }
 

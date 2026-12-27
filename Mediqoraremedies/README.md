@@ -1,4 +1,4 @@
-# SAAMPARK Pharmacy — Pharmacy Management System
+# Mediqora Remedies â€” Pharmacy Management System
 
 A lightweight PHP pharmacy management, POS billing, inventory, and portal system supporting JSON file storage and MySQL/MariaDB.
 

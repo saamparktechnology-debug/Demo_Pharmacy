@@ -1,87 +1,142 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { AdminShell } from "@/components/AdminShell";
-import { money, dateF, invNo, withBase } from "@/lib/format";
+import { useSearchParams } from "next/navigation";
+import { Mail, KeyRound, Lock } from "lucide-react";
+import { withBase } from "@/lib/format";
 
-export default function InvoicePage() {
-  const params = useParams<{ id: string }>();
-  const [data, setData] = useState<{
-    sale: Record<string, unknown>;
-    items: Record<string, unknown>[];
-  } | null>(null);
+function ForgotPasswordForm() {
+  const params = useSearchParams();
+  const initialPortal = params.get("portal") || "admin";
+  const [portal, setPortal] = useState(
+    ["admin", "supplier", "customer"].includes(initialPortal) ? initialPortal : "admin"
+  );
+  const [step, setStep] = useState<"request" | "reset">("request");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    fetch(withBase(`/api/sales?id=${params.id}`))
-      .then((r) => r.json())
-      .then((d) => { if (d.sale) setData(d); });
-  }, [params.id]);
+  async function requestReset(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    setLoading(true);
+    try {
+      const res = await fetch(withBase("/api/auth/forgot-password"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request", portal, email }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setErr(d.error || "Request failed.");
+      } else {
+        setMsg(d.message);
+        setStep("reset");
+      }
+    } catch {
+      setErr("Network error.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  const s = data?.sale;
+  async function submitReset(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    setLoading(true);
+    try {
+      const res = await fetch(withBase("/api/auth/forgot-password"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset", portal, email, code, password }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setErr(d.error || "Reset failed.");
+      } else {
+        setMsg(d.message);
+      }
+    } catch {
+      setErr("Network error.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const backHref = portal === "supplier" ? "/supplier-login" : portal === "customer" ? "/customer-login" : "/login";
 
   return (
-    <AdminShell title="Tax Invoice">
-      <div className="page-hdr no-print">
-        <div><h1 className="page-title">Invoice {invNo(Number(params.id))}</h1></div>
-        <div className="page-actions">
-          <Link href="/sales" className="btn btn-ghost">+ New Sale</Link>
-          <button type="button" className="btn btn-primary" onClick={() => window.print()}>Print Invoice</button>
-        </div>
-      </div>
+    <div className="auth-card">
+      <h2 className="auth-h2">Forgot Password</h2>
+      <p className="auth-sub">Reset your Mediqora Remedies account password</p>
+      {err && <div className="alert alert-danger">{err}</div>}
+      {msg && <div className="alert alert-success">{msg}</div>}
 
-      {!s ? (
-        <div className="card"><div className="card-body">Loading invoice...</div></div>
+      {step === "request" ? (
+        <form onSubmit={requestReset}>
+          <div className="form-group">
+            <label className="form-label">Portal</label>
+            <select className="form-control" value={portal} onChange={(e) => setPortal(e.target.value)}>
+              <option value="admin">Admin &amp; Staff</option>
+              <option value="supplier">Supplier Portal</option>
+              <option value="customer">Patient Portal</option>
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 20 }}>
+            <label className="form-label">Registered Email</label>
+            <div className="auth-input-wrap">
+              <span className="auth-input-ico"><Mail size={17} /></span>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoFocus />
+            </div>
+          </div>
+          <button type="submit" className="btn btn-glass-primary btn-block btn-lg" disabled={loading}>
+            {loading ? "Sending..." : "Send Reset Code"}
+          </button>
+        </form>
       ) : (
-        <div className="card" style={{ maxWidth: 760, margin: "0 auto" }}>
-          <div style={{ background: "var(--navy)", color: "#fff", padding: "24px 28px", borderRadius: "var(--rxl) var(--rxl) 0 0" }}>
-            <h2 style={{ fontSize: "1.4rem", fontWeight: 800 }}>SAAMPARK Pharmacy</h2>
-            <p style={{ fontSize: ".85rem", opacity: 0.85, marginTop: 4 }}>
-              Invoice #{invNo(Number(s.id))} &bull; Date: {dateF(String(s.sale_date))}
-            </p>
-          </div>
-          <div className="card-body">
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
-              <div>
-                <div className="text-xs text-muted">Billed To</div>
-                <div className="fw-700">{String(s.customer_name || "Walk-in Customer")}</div>
-                {Boolean(s.customer_phone) && <div className="text-sm">{String(s.customer_phone)}</div>}
-              </div>
-              <div>
-                <div className="text-xs text-muted">Payment Mode</div>
-                <div className="fw-700">{String(s.payment_method || "cash").toUpperCase()}</div>
-              </div>
-            </div>
-
-            <div className="table-wrap">
-              <table className="tbl">
-                <thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th className="tr">MRP</th><th className="tr">Amount</th></tr></thead>
-                <tbody>
-                  {data.items.map((it) => (
-                    <tr key={String(it.id)}>
-                      <td className="fw-600">{String(it.medicine_name)}</td>
-                      <td>{String(it.batch_no)}</td>
-                      <td>{String(it.quantity)}</td>
-                      <td className="tr">{money(Number(it.mrp))}</td>
-                      <td className="tr fw-600">{money(Number(it.price))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div style={{ marginTop: 18, padding: 14, background: "var(--g1)", borderRadius: "var(--r)", border: "1px solid var(--g3)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Taxable Value</span><span>{money(Number(s.total_amount))}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}><span>GST Included</span><span>{money(Number(s.gst_amount))}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}><span>Discount</span><span>-{money(Number(s.discount_amount))}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800, fontSize: "1.1rem", borderTop: "1px solid var(--g3)", paddingTop: 8, marginTop: 8 }}>
-                <span>Grand Total</span><span>{money(Number(s.grand_total))}</span>
-              </div>
+        <form onSubmit={submitReset}>
+          <div className="form-group">
+            <label className="form-label">6-Digit Reset Code</label>
+            <div className="auth-input-wrap">
+              <span className="auth-input-ico"><KeyRound size={17} /></span>
+              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" required />
             </div>
           </div>
-        </div>
+          <div className="form-group" style={{ marginBottom: 20 }}>
+            <label className="form-label">New Password</label>
+            <div className="auth-input-wrap">
+              <span className="auth-input-ico"><Lock size={17} /></span>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min 6 characters" required minLength={6} />
+            </div>
+          </div>
+          <button type="submit" className="btn btn-glass-primary btn-block btn-lg" disabled={loading}>
+            {loading ? "Updating..." : "Reset Password"}
+          </button>
+        </form>
       )}
-    </AdminShell>
+
+      <div className="auth-divider">Back to Sign In</div>
+      <div className="portal-pills">
+        <Link href={backHref} className="portal-pill full">Return to Login</Link>
+      </div>
+    </div>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <div className="auth-page">
+      <div className="auth-shell-single">
+        <Suspense fallback={<div className="auth-card"><p>Loading...</p></div>}>
+          <ForgotPasswordForm />
+        </Suspense>
+      </div>
+    </div>
   );
 }

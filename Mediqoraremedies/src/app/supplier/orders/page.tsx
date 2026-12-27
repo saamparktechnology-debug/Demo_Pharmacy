@@ -24,7 +24,7 @@ export default function SupplierOrdersPage() {
 
   return (
     <PortalShell type="supplier" title="Purchase Orders">
-      <div className="page-hdr"><div><h1 className="page-title">Purchase Orders</h1><p className="page-sub">Track and ship orders for SAAMPARK Pharmacy</p></div></div>
+      <div className="page-hdr"><div><h1 className="page-title">Purchase Orders</h1><p className="page-sub">Track and ship orders for Mediqora Remedies</p></div></div>
       <div className="card">
         <div className="card-body p0">
           <div className="table-wrap">

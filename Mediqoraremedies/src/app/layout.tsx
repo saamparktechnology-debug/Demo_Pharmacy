@@ -6,10 +6,11 @@ import { withBase } from "@/lib/format";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "SAAMPARK Pharmacy",
-  description: "Pharmacy Management System — Billing, Inventory & Portals",
+  title: "Mediqora Remedies",
+  description: "Mediqora Remedies — Pharmaceutical ERP, Billing & Inventory",
   icons: {
-    icon: withBase("/img/favicon.svg"),
+    icon: withBase("/img/favicon.png"),
+    apple: withBase("/img/logo.png"),
   },
 };
 

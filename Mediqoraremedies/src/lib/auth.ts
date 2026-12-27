@@ -11,11 +11,11 @@ export interface SessionPayload {
   exp: number;
 }
 
-const COOKIE_NAME = "SAAMPARK_PHARMACY_SID";
+const COOKIE_NAME = "MEDIQORA_REMEDIES_SID";
 const SESSION_TTL_SEC = 7200;
 
 function getSecret(): string {
-  return process.env.AUTH_SECRET || "saampark_pharmacy_dev_secret_change_in_production_2026";
+  return process.env.AUTH_SECRET || "mediqora_remedies_dev_secret_2026";
 }
 
 export function signToken(payload: Omit<SessionPayload, "exp">): string {

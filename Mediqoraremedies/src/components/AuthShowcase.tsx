@@ -1,15 +1,16 @@
 import React from "react";
-import { ShieldPlus, ReceiptIndianRupee, Clock, Users } from "lucide-react";
+import { ReceiptIndianRupee, Clock, Users } from "lucide-react";
+import { withBase } from "@/lib/format";
 
-export function AuthShowcase({ storeName = "SAAMPARK Pharmacy" }: { storeName?: string }) {
+export function AuthShowcase({ storeName = "Mediqora Remedies" }: { storeName?: string }) {
   return (
     <div className="glass-panel">
       <div className="auth-logo">
-        <div className="auth-logo-icon">
-          <ShieldPlus size={26} />
+        <div className="auth-logo-icon" style={{ background: "rgba(255,255,255,.14)", padding: 6 }}>
+          <img src={withBase("/img/logo.png")} alt={storeName} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
         </div>
         <div className="auth-logo-text">
-          <div className="glass-badge">Pharmacy ERP &bull; India</div>
+          <div className="glass-badge">Pharmaceutical ERP &bull; India</div>
           <h1>{storeName}</h1>
         </div>
       </div>

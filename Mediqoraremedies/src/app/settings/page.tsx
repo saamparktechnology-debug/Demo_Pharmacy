@@ -6,7 +6,7 @@ import { withBase } from "@/lib/format";
 
 export default function SettingsPage() {
   const [form, setForm] = useState({
-    store_name: "SAAMPARK Pharmacy", store_address: "", store_phone: "", store_email: "",
+    store_name: "Mediqora Remedies", store_address: "", store_phone: "", store_email: "",
     store_gst: "", store_dl: "", low_qty: 10, expiry_days: 90,
     smtp_host: "", smtp_port: 587, smtp_user: "", smtp_from: "", smtp_name: "", smtp_secure: "tls",
   });
@@ -53,7 +53,7 @@ export default function SettingsPage() {
                 <div className="form-group"><label className="form-label">Drug Licence (DL) No.</label><input className="form-control" value={form.store_dl || ""} onChange={(e) => setForm({ ...form, store_dl: e.target.value })} /></div>
               </div>
               <div className="form-row-2">
-                <div className="form-group"><label className="form-label">Currency</label><input className="form-control" value="₹ INR — Indian Rupee" disabled /></div>
+                <div className="form-group"><label className="form-label">Currency</label><input className="form-control" value="â‚¹ INR â€” Indian Rupee" disabled /></div>
                 <div className="form-group"><label className="form-label">Low Stock Alert Qty</label><input className="form-control" type="number" value={form.low_qty || 10} onChange={(e) => setForm({ ...form, low_qty: Number(e.target.value) })} /></div>
               </div>
             </div>

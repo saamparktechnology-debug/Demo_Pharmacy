@@ -30,7 +30,7 @@ export default function SupplierContactPage() {
 
   return (
     <PortalShell type="supplier" title="Contact Store">
-      <div className="page-hdr"><div><h1 className="page-title">Contact SAAMPARK Pharmacy</h1></div></div>
+      <div className="page-hdr"><div><h1 className="page-title">Contact Mediqora Remedies</h1></div></div>
       <div className="dash-grid">
         <div className="card">
           <div className="card-hdr"><div className="card-title">Send Message</div></div>

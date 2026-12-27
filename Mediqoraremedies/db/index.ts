@@ -6,7 +6,7 @@ function dbCfg() {
   return {
     host: process.env.DB_HOST || "127.0.0.1",
     port: Number(process.env.DB_PORT || 3306),
-    name: process.env.DB_NAME || "saampark_pharmacy",
+    name: process.env.DB_NAME || "mediqora_pharmacy",
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
   };
@@ -14,15 +14,15 @@ function dbCfg() {
 
 declare global {
   // eslint-disable-next-line no-var
-  var __saamparkPool: Pool | undefined;
+  var __mediqoraPool: Pool | undefined;
   // eslint-disable-next-line no-var
-  var __saamparkSchemaReady: Promise<void> | undefined;
+  var __mediqoraSchemaReady: Promise<void> | undefined;
 }
 
 export function getPool(): Pool {
-  if (!global.__saamparkPool) {
+  if (!global.__mediqoraPool) {
     const c = dbCfg();
-    global.__saamparkPool = mysql.createPool({
+    global.__mediqoraPool = mysql.createPool({
       host: c.host,
       port: c.port,
       database: c.name,
@@ -35,13 +35,13 @@ export function getPool(): Pool {
       dateStrings: true,
     });
   }
-  return global.__saamparkPool;
+  return global.__mediqoraPool;
 }
 
 export async function ensureDatabase(): Promise<void> {
-  if (global.__saamparkSchemaReady) return global.__saamparkSchemaReady;
+  if (global.__mediqoraSchemaReady) return global.__mediqoraSchemaReady;
 
-  global.__saamparkSchemaReady = (async () => {
+  global.__mediqoraSchemaReady = (async () => {
     const c = dbCfg();
     const conn = await mysql.createConnection({
       host: c.host,
@@ -64,7 +64,7 @@ export async function ensureDatabase(): Promise<void> {
     }
   })();
 
-  return global.__saamparkSchemaReady;
+  return global.__mediqoraSchemaReady;
 }
 
 export async function query<T = RowDataPacket>(

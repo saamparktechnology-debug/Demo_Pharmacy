@@ -21,7 +21,7 @@ export async function PUT(req: NextRequest) {
        currency='INR', low_qty=?, expiry_days=?, smtp_host=?, smtp_port=?, smtp_user=?, smtp_from=?, smtp_name=?, smtp_secure=?, updated_at=NOW()
        WHERE id=?`,
       [
-        String(body.store_name || "SAAMPARK Pharmacy"),
+        String(body.store_name || "Mediqora Remedies"),
         String(body.store_address || ""),
         String(body.store_phone || ""),
         String(body.store_email || ""),
