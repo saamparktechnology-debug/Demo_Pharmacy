@@ -8,7 +8,8 @@ export default function SettingsPage() {
   const [form, setForm] = useState({
     store_name: "Mediqora Remedies", store_address: "", store_phone: "", store_email: "",
     store_gst: "", store_dl: "", low_qty: 10, expiry_days: 90,
-    smtp_host: "", smtp_port: 587, smtp_user: "", smtp_from: "", smtp_name: "", smtp_secure: "tls",
+    smtp_host: "", smtp_port: 587, smtp_user: "", smtp_pass: "", smtp_from: "", smtp_name: "", smtp_secure: "tls",
+    has_smtp_pass: false,
   });
   const [msg, setMsg] = useState("");
 
@@ -68,9 +69,10 @@ export default function SettingsPage() {
                 <div className="form-group"><label className="form-label">SMTP Port</label><input className="form-control" type="number" value={form.smtp_port || 587} onChange={(e) => setForm({ ...form, smtp_port: Number(e.target.value) })} /></div>
               </div>
               <div className="form-row-2">
-                <div className="form-group"><label className="form-label">SMTP User</label><input className="form-control" value={form.smtp_user || ""} onChange={(e) => setForm({ ...form, smtp_user: e.target.value })} /></div>
-                <div className="form-group"><label className="form-label">From Email</label><input className="form-control" value={form.smtp_from || ""} onChange={(e) => setForm({ ...form, smtp_from: e.target.value })} /></div>
+                <div className="form-group"><label className="form-label">SMTP User (Email)</label><input className="form-control" value={form.smtp_user || ""} onChange={(e) => setForm({ ...form, smtp_user: e.target.value })} placeholder="your@gmail.com" /></div>
+                <div className="form-group"><label className="form-label">SMTP App Password</label><input className="form-control" type="password" value={form.smtp_pass || ""} onChange={(e) => setForm({ ...form, smtp_pass: e.target.value })} placeholder={form.has_smtp_pass ? "•••••••• (saved)" : "16-char Gmail App Password"} /></div>
               </div>
+              <div className="form-group"><label className="form-label">From Email</label><input className="form-control" value={form.smtp_from || ""} onChange={(e) => setForm({ ...form, smtp_from: e.target.value })} /></div>
               <button type="submit" className="btn btn-primary btn-lg">Save Settings</button>
             </div>
           </div>

@@ -5,8 +5,11 @@ import { requireApiSession } from "@/lib/api";
 export async function GET() {
   const auth = await requireApiSession(["admin"]);
   if ("error" in auth) return auth.error;
-  const settings = await queryOne("SELECT * FROM settings LIMIT 1");
-  return NextResponse.json({ settings });
+  const settings = await queryOne<Record<string, unknown>>("SELECT * FROM settings LIMIT 1");
+  if (!settings) return NextResponse.json({ settings: null });
+  const hasSmtpPass = Boolean(settings.smtp_pass);
+  const { smtp_pass: _omit, ...safe } = settings;
+  return NextResponse.json({ settings: { ...safe, has_smtp_pass: hasSmtpPass } });
 }
 
 export async function PUT(req: NextRequest) {
@@ -14,11 +17,12 @@ export async function PUT(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   const body = await req.json();
-  const existing = await queryOne<{ id: number }>("SELECT id FROM settings LIMIT 1");
+  const existing = await queryOne<{ id: number; smtp_pass: string }>("SELECT id, smtp_pass FROM settings LIMIT 1");
   if (existing) {
+    const smtpPass = body.smtp_pass ? String(body.smtp_pass) : existing.smtp_pass || "";
     await execute(
       `UPDATE settings SET store_name=?, store_address=?, store_phone=?, store_email=?, store_gst=?, store_dl=?,
-       currency='INR', low_qty=?, expiry_days=?, smtp_host=?, smtp_port=?, smtp_user=?, smtp_from=?, smtp_name=?, smtp_secure=?, updated_at=NOW()
+       currency='INR', low_qty=?, expiry_days=?, smtp_host=?, smtp_port=?, smtp_user=?, smtp_pass=?, smtp_from=?, smtp_name=?, smtp_secure=?, updated_at=NOW()
        WHERE id=?`,
       [
         String(body.store_name || "Mediqora Remedies"),
@@ -32,6 +36,7 @@ export async function PUT(req: NextRequest) {
         String(body.smtp_host || ""),
         Number(body.smtp_port || 587),
         String(body.smtp_user || ""),
+        smtpPass,
         String(body.smtp_from || ""),
         String(body.smtp_name || ""),
         String(body.smtp_secure || "tls"),

@@ -8,6 +8,7 @@ export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Record<string, unknown>[]>([]);
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState({ name: "", contact: "", phone: "", email: "", address: "", gst_no: "", dl_no: "" });
+  const [notice, setNotice] = useState("");
 
   async function load() {
     const r = await fetch(withBase("/api/suppliers"));
@@ -18,13 +19,21 @@ export default function SuppliersPage() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    await fetch(withBase("/api/suppliers"), {
+    setNotice("");
+    const r = await fetch(withBase("/api/suppliers"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
+    const d = await r.json();
     setModal(false);
     setForm({ name: "", contact: "", phone: "", email: "", address: "", gst_no: "", dl_no: "" });
+    if (d.ok && d.account) {
+      setNotice(
+        `Supplier added & portal account created (Username: ${d.account.username}, Default Password: ${d.account.defaultPassword}). ` +
+        (d.mailSent ? "Welcome email sent." : "Connect SMTP App Password in Settings to send welcome emails.")
+      );
+    }
     load();
   }
 
@@ -40,6 +49,7 @@ export default function SuppliersPage() {
         <div><h1 className="page-title">Suppliers</h1><p className="page-sub">{suppliers.length} suppliers</p></div>
         <button type="button" className="btn btn-primary" onClick={() => setModal(true)}>+ Add Supplier</button>
       </div>
+      {notice && <div className="alert alert-success">{notice}</div>}
       <div className="card">
         <div className="card-body p0">
           <div className="table-wrap">
