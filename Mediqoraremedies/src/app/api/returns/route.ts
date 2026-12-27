@@ -108,27 +108,57 @@ export async function PUT(req: NextRequest) {
   const body = await req.json();
   const id = Number(body.id);
   const status = ["pending", "processed", "rejected"].includes(body.status) ? body.status : "pending";
+  const returnToStock = body.return_to_stock === undefined ? true : Boolean(body.return_to_stock);
+  const items = Array.isArray(body.items) ? body.items : [];
 
   await transaction(async (conn) => {
-    const [rRows] = await conn.query("SELECT id, status, stock_adjusted FROM `returns` WHERE id = ? FOR UPDATE", [id]);
-    const ret = (rRows as { id: number; status: string; stock_adjusted: number }[])[0];
+    const [rRows] = await conn.query("SELECT id, sale_id, status, stock_adjusted FROM `returns` WHERE id = ? FOR UPDATE", [id]);
+    const ret = (rRows as { id: number; sale_id: number; status: string; stock_adjusted: number }[])[0];
     if (!ret) return;
 
-    if (status === "processed" && !ret.stock_adjusted) {
-      const [riRows] = await conn.query(
-        `SELECT ri.quantity, si.batch_id
-         FROM return_items ri
-         JOIN sales_items si ON si.id = ri.sale_item_id
-         WHERE ri.return_id = ?`,
-        [id]
-      );
-      for (const ri of riRows as { quantity: number; batch_id: number }[]) {
-        await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
-          ri.quantity,
-          ri.batch_id,
-        ]);
+    if (status === "processed" && !ret.stock_adjusted && returnToStock) {
+      let anyRestocked = false;
+      if (items.length > 0) {
+        for (const it of items) {
+          const siId = Number(it.sale_item_id);
+          const reqRestock = Math.max(0, Number(it.restock_qty || 0));
+          if (!siId || reqRestock <= 0) continue;
+          const [siRows] = await conn.query(
+            "SELECT id, batch_id, quantity FROM sales_items WHERE id = ? AND sale_id = ? LIMIT 1",
+            [siId, ret.sale_id]
+          );
+          const si = (siRows as { id: number; batch_id: number; quantity: number }[])[0];
+          if (!si) continue;
+          const restockQty = Math.min(reqRestock, Number(si.quantity));
+          if (restockQty > 0) {
+            await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
+              restockQty,
+              si.batch_id,
+            ]);
+            anyRestocked = true;
+          }
+        }
+      } else {
+        const [riRows] = await conn.query(
+          `SELECT ri.quantity, si.batch_id
+           FROM return_items ri
+           JOIN sales_items si ON si.id = ri.sale_item_id
+           WHERE ri.return_id = ?`,
+          [id]
+        );
+        for (const ri of riRows as { quantity: number; batch_id: number }[]) {
+          await conn.execute("UPDATE batches SET quantity = quantity + ?, updated_at = NOW() WHERE id = ?", [
+            ri.quantity,
+            ri.batch_id,
+          ]);
+          anyRestocked = true;
+        }
       }
-      await conn.execute("UPDATE `returns` SET status=?, stock_adjusted=1, updated_at=NOW() WHERE id=?", [status, id]);
+      await conn.execute("UPDATE `returns` SET status=?, stock_adjusted=?, updated_at=NOW() WHERE id=?", [
+        status,
+        anyRestocked ? 1 : 0,
+        id,
+      ]);
     } else {
       await conn.execute("UPDATE `returns` SET status=?, updated_at=NOW() WHERE id=?", [status, id]);
     }

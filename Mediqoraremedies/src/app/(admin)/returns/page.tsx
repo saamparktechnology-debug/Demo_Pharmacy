@@ -39,12 +39,61 @@ export default function ReturnsPage() {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
+  // Approve pending customer return modal state
+  const [approveTarget, setApproveTarget] = useState<Record<string, unknown> | null>(null);
+  const [approveItems, setApproveItems] = useState<SaleItemRow[]>([]);
+  const [approveRestock, setApproveRestock] = useState<boolean | null>(null);
+  const [approveQtys, setApproveQtys] = useState<Record<number, number>>({});
+  const [approving, setApproving] = useState(false);
+
   async function load() {
     const r = await fetch(withBase("/api/returns"));
     const d = await r.json();
     setReturns(d.returns || []);
   }
   useEffect(() => { load(); }, []);
+
+  async function openApproveModal(r: Record<string, unknown>) {
+    setApproveTarget(r);
+    setApproveRestock(null);
+    setApproveItems([]);
+    setApproveQtys({});
+    const res = await fetch(withBase(`/api/sales?id=${Number(r.sale_id)}`));
+    const d = await res.json();
+    const items: SaleItemRow[] = d.items || [];
+    setApproveItems(items);
+    const init: Record<number, number> = {};
+    for (const it of items) init[it.id] = it.quantity;
+    setApproveQtys(init);
+  }
+
+  async function confirmApprove() {
+    if (!approveTarget || approveRestock === null) return;
+    setApproving(true);
+    try {
+      const items = approveRestock
+        ? approveItems.map((it) => ({
+            sale_item_id: it.id,
+            restock_qty: Math.min(it.quantity, Math.max(0, approveQtys[it.id] ?? it.quantity)),
+          }))
+        : [];
+      await fetch(withBase("/api/returns"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: Number(approveTarget.id),
+          status: "processed",
+          return_to_stock: approveRestock,
+          items,
+        }),
+      });
+      setApproveTarget(null);
+      window.dispatchEvent(new Event("mediqora:refresh-badges"));
+      load();
+    } finally {
+      setApproving(false);
+    }
+  }
 
   async function setStatus(id: number, status: string) {
     await fetch(withBase("/api/returns"), {
@@ -214,7 +263,7 @@ export default function ReturnsPage() {
                     <td className="tr">
                       {r.status === "pending" && (
                         <>
-                          <button type="button" className="btn btn-success btn-sm" onClick={() => setStatus(Number(r.id), "processed")}>Approve</button>{" "}
+                          <button type="button" className="btn btn-success btn-sm" onClick={() => openApproveModal(r)}>Approve</button>{" "}
                           <button type="button" className="btn btn-danger btn-sm" onClick={() => setStatus(Number(r.id), "rejected")}>Reject</button>
                         </>
                       )}
@@ -412,6 +461,84 @@ export default function ReturnsPage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {approveTarget && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 9000, background: "rgba(15,23,42,.68)", backdropFilter: "blur(5px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={() => setApproveTarget(null)}>
+          <div className="card" style={{ width: "100%", maxWidth: 620, maxHeight: "90vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+            <div className="card-hdr">
+              <div className="card-title">Approve Return — RET-{String(approveTarget.id)} ({invNo(Number(approveTarget.sale_id))})</div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setApproveTarget(null)}>Close</button>
+            </div>
+            <div className="card-body">
+              <div style={{ marginBottom: 14 }}>
+                <div className="fw-600" style={{ fontSize: ".96rem", color: "var(--navy)" }}>Return to Sellable Stock?</div>
+                <p style={{ fontSize: ".84rem", color: "var(--g6)", marginTop: 4 }}>
+                  Customer: <strong>{String(approveTarget.customer_name || "Walk-in")}</strong> &bull; Refund: <strong>{money(Number(approveTarget.refund_amount))}</strong>
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+                <button
+                  type="button"
+                  className={`btn ${approveRestock === true ? "btn-primary" : "btn-ghost"}`}
+                  style={{ padding: "12px 14px", justifyContent: "center" }}
+                  onClick={() => setApproveRestock(true)}
+                >
+                  Yes, Return to Stock
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${approveRestock === false ? "btn-danger" : "btn-ghost"}`}
+                  style={{ padding: "12px 14px", justifyContent: "center" }}
+                  onClick={() => setApproveRestock(false)}
+                >
+                  No, Do Not Return to Stock
+                </button>
+              </div>
+
+              {approveRestock === true && (
+                <div className="table-wrap" style={{ marginBottom: 16 }}>
+                  <table className="tbl">
+                    <thead><tr><th>Medicine</th><th>Batch</th><th className="tr">Sold Qty</th><th className="tr">Return to Stock Qty</th></tr></thead>
+                    <tbody>
+                      {approveItems.map((it) => (
+                        <tr key={it.id}>
+                          <td className="fw-600">{it.medicine_name}</td>
+                          <td>{it.batch_no || "—"}</td>
+                          <td className="tr">{it.quantity}</td>
+                          <td className="tr">
+                            <input
+                              type="number"
+                              className="form-control"
+                              style={{ width: 78, display: "inline-block", padding: "4px 8px", textAlign: "center" }}
+                              min={0}
+                              max={it.quantity}
+                              value={approveQtys[it.id] ?? it.quantity}
+                              onChange={(e) => setApproveQtys((prev) => ({
+                                ...prev,
+                                [it.id]: Math.min(it.quantity, Math.max(0, Number(e.target.value || 0))),
+                              }))}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                disabled={approveRestock === null || approving}
+                onClick={confirmApprove}
+              >
+                {approving ? "Approving..." : "Confirm & Approve Return"}
+              </button>
             </div>
           </div>
         </div>
