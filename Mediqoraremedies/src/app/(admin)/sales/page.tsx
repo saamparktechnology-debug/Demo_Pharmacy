@@ -139,12 +139,12 @@ export default function SalesPOSPage() {
       {err && <div className="alert alert-danger">{err}</div>}
 
       <div className="pos-grid">
-        <div className="card">
+        <div className="card" style={{ alignSelf: "start" }}>
           <div className="card-hdr"><div className="card-title">Available Stock ({filtered.length})</div></div>
           <div className="card-body p0">
-            <div className="table-wrap">
+            <div className="table-wrap" style={{ maxHeight: "calc(100vh - 230px)", overflowY: "auto" }}>
               <table className="tbl">
-                <thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Stock</th><th>MRP</th><th className="tr">Add</th></tr></thead>
+                <thead style={{ position: "sticky", top: 0, zIndex: 2 }}><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Stock</th><th>MRP</th><th className="tr">Add</th></tr></thead>
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr><td colSpan={6} className="tc" style={{ color: "var(--g5)" }}>No active stock available.</td></tr>
@@ -243,7 +243,7 @@ export default function SalesPOSPage() {
                 <div className="form-group" style={{ marginBottom: 8, position: "relative" }}>
                   <input
                     className="form-control"
-                    placeholder="Customer Name (type 2+ letters for suggestions)"
+                    placeholder="Customer Name (2+ letters)"
                     value={custName}
                     onFocus={() => setShowCustSuggest(true)}
                     onBlur={() => setTimeout(() => setShowCustSuggest(false), 180)}
@@ -286,7 +286,7 @@ export default function SalesPOSPage() {
                 </div>
                 <div className="form-row-2" style={{ marginBottom: 0 }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <input className="form-control" placeholder="Phone Number (Optional)" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
+                    <input className="form-control" placeholder="Phone (Optional)" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <input type="email" className="form-control" placeholder="Email (Optional)" value={custEmail} onChange={(e) => setCustEmail(e.target.value)} />
