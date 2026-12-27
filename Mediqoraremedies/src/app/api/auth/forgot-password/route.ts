@@ -36,19 +36,23 @@ export async function POST(req: NextRequest) {
         `SELECT id FROM ${table} WHERE LOWER(email) = ? LIMIT 1`,
         [email]
       );
-      if (user) {
-        const otp = "123456";
-        const tokenHash = crypto.createHash("sha256").update(otp).digest("hex");
-        await execute("DELETE FROM password_resets WHERE portal = ? AND LOWER(email) = ?", [portal, email]);
-        await execute(
-          `INSERT INTO password_resets (portal, email, token_hash, expires_at, created_at)
-           VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE), NOW())`,
-          [portal, email, tokenHash]
+      if (!user) {
+        return NextResponse.json(
+          { error: "No account found with this email address." },
+          { status: 404 }
         );
       }
+      const otp = "123456";
+      const tokenHash = crypto.createHash("sha256").update(otp).digest("hex");
+      await execute("DELETE FROM password_resets WHERE portal = ? AND LOWER(email) = ?", [portal, email]);
+      await execute(
+        `INSERT INTO password_resets (portal, email, token_hash, expires_at, created_at)
+         VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE), NOW())`,
+        [portal, email, tokenHash]
+      );
       return NextResponse.json({
         ok: true,
-        message: "If an account exists with that email, a 6-digit reset code has been generated (valid for 15 minutes).",
+        message: "A 6-digit reset code has been sent (valid for 15 minutes).",
       });
     }
 
