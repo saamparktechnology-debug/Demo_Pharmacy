@@ -97,7 +97,7 @@ export default function AdminLoginPage() {
           <div className="auth-divider">Other Portals</div>
           <div className="portal-pills">
             <Link href="/supplier-login" className="portal-pill">Supplier Portal</Link>
-            <Link href="/customer-login" className="portal-pill">Patient Portal</Link>
+            <Link href="/customer-login" className="portal-pill">Customer Portal</Link>
           </div>
           <div className="auth-footer">&copy; {new Date().getFullYear()} Mediqora Remedies</div>
         </div>

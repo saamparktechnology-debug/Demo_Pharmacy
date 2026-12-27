@@ -15,7 +15,7 @@ export function AuthShowcase({ storeName = "Mediqora Remedies" }: { storeName?: 
         </div>
       </div>
       <p className="glass-lead">
-        Complete pharmacy billing, batch &amp; expiry control, GST invoicing, and supplier-patient coordination &mdash; built for speed, accuracy, and daily counter operations.
+        Complete pharmacy billing, batch &amp; expiry control, GST invoicing, and supplier-customer coordination &mdash; built for speed, accuracy, and daily counter operations.
       </p>
       <div className="glass-feats">
         <div className="glass-feat">
@@ -41,7 +41,7 @@ export function AuthShowcase({ storeName = "Mediqora Remedies" }: { storeName?: 
             <Users size={20} />
           </div>
           <div>
-            <div className="glass-feat-title">Supplier &amp; Patient Portals</div>
+            <div className="glass-feat-title">Supplier &amp; Customer Portals</div>
             <div className="glass-feat-sub">Purchase orders, digital receipts, returns &amp; ledger sync</div>
           </div>
         </div>

@@ -32,7 +32,7 @@ const SALES: NavItem[] = [
   { href: "/sales-history", label: "Sales History", icon: <History size={17} /> },
   { href: "/customers", label: "Customers", icon: <Users size={17} /> },
   { href: "/returns", label: "Returns", icon: <RotateCcw size={17} /> },
-  { href: "/patient-messages", label: "Patient Messages", icon: <MessageSquare size={17} /> },
+  { href: "/patient-messages", label: "Customer Messages", icon: <MessageSquare size={17} /> },
 ];
 const FINANCE: NavItem[] = [
   { href: "/discounts", label: "Discounts", icon: <Percent size={17} />, adminOnly: true },

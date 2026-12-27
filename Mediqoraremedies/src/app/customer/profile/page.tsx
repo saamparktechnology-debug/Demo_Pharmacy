@@ -16,7 +16,7 @@ export default function CustomerProfilePage() {
       <div className="card" style={{ maxWidth: 520 }}>
         <div className="card-body">
           <p><strong>Name:</strong> {user?.name || "—"}</p>
-          <p style={{ marginTop: 8 }}><strong>Portal:</strong> Patient Account</p>
+          <p style={{ marginTop: 8 }}><strong>Portal:</strong> Customer Account</p>
         </div>
       </div>
     </PortalShell>

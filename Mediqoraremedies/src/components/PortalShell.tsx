@@ -68,7 +68,7 @@ export function PortalShell({
           </div>
           <div>
             <span className="sb-title">{storeName}</span>
-            <span className="sb-portal">{type === "supplier" ? "Supplier Portal" : "Patient Portal"}</span>
+            <span className="sb-portal">{type === "supplier" ? "Supplier Portal" : "Customer Portal"}</span>
           </div>
         </div>
         <div className="sb-section">Menu</div>

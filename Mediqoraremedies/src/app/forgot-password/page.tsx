@@ -89,7 +89,7 @@ function ForgotPasswordForm() {
             <select className="form-control" value={portal} onChange={(e) => setPortal(e.target.value)}>
               <option value="admin">Admin &amp; Staff</option>
               <option value="supplier">Supplier Portal</option>
-              <option value="customer">Patient Portal</option>
+              <option value="customer">Customer Portal</option>
             </select>
           </div>
           <div className="form-group" style={{ marginBottom: 20 }}>

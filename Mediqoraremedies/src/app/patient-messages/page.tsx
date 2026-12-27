@@ -32,17 +32,17 @@ export default function PatientMessagesPage() {
   }
 
   return (
-    <AdminShell title="Patient Messages">
-      <div className="page-hdr"><div><h1 className="page-title">Patient Messages</h1><p className="page-sub">Communicate with registered patients</p></div></div>
+    <AdminShell title="Customer Messages">
+      <div className="page-hdr"><div><h1 className="page-title">Customer Messages</h1><p className="page-sub">Communicate with registered customers</p></div></div>
       <div className="dash-grid">
         <div className="card">
           <div className="card-hdr"><div className="card-title">Send Message</div></div>
           <div className="card-body">
             <form onSubmit={send}>
               <div className="form-group">
-                <label className="form-label">Patient *</label>
+                <label className="form-label">Customer *</label>
                 <select className="form-control" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
-                  <option value="">— Select Patient —</option>
+                  <option value="">— Select Customer —</option>
                   {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
@@ -56,14 +56,14 @@ export default function PatientMessagesPage() {
           <div className="card-body p0">
             <div className="table-wrap">
               <table className="tbl">
-                <thead><tr><th>Patient</th><th>Dir</th><th>Message</th><th>Date</th></tr></thead>
+                <thead><tr><th>Customer</th><th>Dir</th><th>Message</th><th>Date</th></tr></thead>
                 <tbody>
                   {msgs.length === 0 ? (
                     <tr><td colSpan={4} className="tc" style={{ color: "var(--g5)" }}>No messages yet.</td></tr>
                   ) : msgs.map((m) => (
                     <tr key={String(m.id)}>
                       <td className="fw-600">{String(m.customer_name || `#${m.customer_id}`)}</td>
-                      <td><span className={`chip ${m.direction === "in" ? "chip-blue" : "chip-green"}`}>{m.direction === "in" ? "From Patient" : "Sent"}</span></td>
+                      <td><span className={`chip ${m.direction === "in" ? "chip-blue" : "chip-green"}`}>{m.direction === "in" ? "From Customer" : "Sent"}</span></td>
                       <td>{String(m.message)}</td>
                       <td className="text-xs">{dateTimeF(String(m.created_at))}</td>
                     </tr>

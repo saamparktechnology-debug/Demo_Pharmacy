@@ -43,7 +43,7 @@ export default function CustomerLoginPage() {
       <div className="auth-shell">
         <AuthShowcase />
         <div className="auth-card">
-          <h2 className="auth-h2">Patient Portal</h2>
+          <h2 className="auth-h2">Customer Portal</h2>
           <p className="auth-sub">Access your purchase history and orders</p>
           {error && <div className="alert alert-danger">{error}</div>}
           <form onSubmit={onSubmit}>

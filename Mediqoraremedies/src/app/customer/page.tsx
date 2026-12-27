@@ -16,7 +16,7 @@ export default function CustomerDashboardPage() {
   return (
     <PortalShell type="customer" title="My Dashboard">
       <div className="page-hdr">
-        <div><h1 className="page-title">Patient Dashboard</h1><p className="page-sub">Your orders and pharmacy receipts</p></div>
+        <div><h1 className="page-title">Customer Dashboard</h1><p className="page-sub">Your orders and pharmacy receipts</p></div>
         <Link href="/customer/orders" className="btn btn-primary">View Orders</Link>
       </div>
       <div className="stats-row" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
