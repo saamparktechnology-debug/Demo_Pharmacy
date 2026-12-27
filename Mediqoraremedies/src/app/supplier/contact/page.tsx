@@ -47,10 +47,10 @@ export default function SupplierContactPage() {
           <div className="card-body p0">
             <div className="table-wrap">
               <table className="tbl">
-                <thead><tr><th>Subject</th><th>Message</th><th>Date</th></tr></thead>
+                <thead><tr><th>Subject</th><th>Message</th><th>Store Reply</th><th>Date</th></tr></thead>
                 <tbody>
                   {msgs.map((m) => (
-                    <tr key={String(m.id)}><td className="fw-600">{String(m.subject)}</td><td>{String(m.message)}</td><td className="text-xs">{dateTimeF(String(m.created_at))}</td></tr>
+                    <tr key={String(m.id)}><td className="fw-600">{String(m.subject)}</td><td>{String(m.message)}</td><td>{String(m.reply || "—")}</td><td className="text-xs">{dateTimeF(String(m.created_at))}</td></tr>
                   ))}
                 </tbody>
               </table>

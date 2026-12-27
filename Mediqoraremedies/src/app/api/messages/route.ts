@@ -64,3 +64,19 @@ export async function POST(req: NextRequest) {
   );
   return NextResponse.json({ ok: true });
 }
+
+export async function PUT(req: NextRequest) {
+  const auth = await requireApiSession(["admin", "staff"]);
+  if ("error" in auth) return auth.error;
+  const body = await req.json();
+  const id = Number(body.id);
+  const reply = String(body.reply || "").trim();
+  if (!id || !reply) {
+    return NextResponse.json({ error: "Message ID and reply are required." }, { status: 400 });
+  }
+  await execute(
+    "UPDATE supplier_messages SET reply = ?, replied_at = NOW(), status = 'replied' WHERE id = ?",
+    [reply, id]
+  );
+  return NextResponse.json({ ok: true });
+}

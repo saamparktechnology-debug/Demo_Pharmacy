@@ -26,6 +26,7 @@ const INVENTORY: NavItem[] = [
   { href: "/adjust-stock", label: "Stock Adjustment", icon: <SlidersHorizontal size={17} />, adminOnly: true },
   { href: "/suppliers", label: "Suppliers", icon: <Building2 size={17} />, adminOnly: true },
   { href: "/purchase", label: "Purchase Orders", icon: <ClipboardList size={17} /> },
+  { href: "/supplier-messages", label: "Supplier Messages", icon: <MessageSquare size={17} /> },
 ];
 const SALES: NavItem[] = [
   { href: "/sales", label: "New Sale / POS", icon: <ShoppingCart size={17} /> },
