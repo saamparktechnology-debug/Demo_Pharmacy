@@ -2,12 +2,13 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Mail, KeyRound, Lock } from "lucide-react";
 import { withBase } from "@/lib/format";
 
 function ForgotPasswordForm() {
   const params = useSearchParams();
+  const router = useRouter();
   const initialPortal = params.get("portal") || "admin";
   const [portal, setPortal] = useState(
     ["admin", "supplier", "customer"].includes(initialPortal) ? initialPortal : "admin"
@@ -19,6 +20,7 @@ function ForgotPasswordForm() {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [flipping, setFlipping] = useState(false);
 
   async function requestReset(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +62,9 @@ function ForgotPasswordForm() {
       if (!res.ok) {
         setErr(d.error || "Reset failed.");
       } else {
-        setMsg(d.message);
+        setMsg("Password updated! Redirecting to login...");
+        setTimeout(() => setFlipping(true), 250);
+        setTimeout(() => router.replace(backHref), 850);
       }
     } catch {
       setErr("Network error.");
@@ -72,7 +76,7 @@ function ForgotPasswordForm() {
   const backHref = portal === "supplier" ? "/supplier-login" : portal === "customer" ? "/customer-login" : "/login";
 
   return (
-    <div className="auth-card">
+    <div className={`auth-card ${flipping ? "auth-flip-out" : ""}`}>
       <h2 className="auth-h2">Forgot Password</h2>
       <p className="auth-sub">Reset your Mediqora Remedies account password</p>
       {err && <div className="alert alert-danger">{err}</div>}
