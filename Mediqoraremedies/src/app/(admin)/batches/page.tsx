@@ -14,6 +14,7 @@ interface Batch {
   quantity: number;
   purchase_price: number;
   mrp: number;
+  supplier_id: number | null;
   supplier_name: string | null;
   strip_qty: number;
   packing_type: string;
@@ -24,6 +25,7 @@ export default function BatchesPage() {
   const [meds, setMeds] = useState<{ id: number; name: string }[]>([]);
   const [sups, setSups] = useState<{ id: number; name: string }[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({
     medicine_id: "", batch_no: "", mfg_date: "", expiry_date: "",
     quantity: 0, purchase_price: 0, mrp: 0, supplier_id: "", strip_qty: 1, packing_type: "Strip",
@@ -43,14 +45,41 @@ export default function BatchesPage() {
 
   useEffect(() => { load(); }, []);
 
+  function openNew() {
+    setEditingId(null);
+    setForm({
+      medicine_id: "", batch_no: "", mfg_date: "", expiry_date: "",
+      quantity: 0, purchase_price: 0, mrp: 0, supplier_id: "", strip_qty: 1, packing_type: "Strip",
+    });
+    setModalOpen(true);
+  }
+
+  function openEdit(b: Batch) {
+    setEditingId(b.id);
+    setForm({
+      medicine_id: String(b.medicine_id),
+      batch_no: b.batch_no || "",
+      mfg_date: b.mfg_date ? String(b.mfg_date).slice(0, 10) : "",
+      expiry_date: b.expiry_date ? String(b.expiry_date).slice(0, 10) : "",
+      quantity: Number(b.quantity || 0),
+      purchase_price: Number(b.purchase_price || 0),
+      mrp: Number(b.mrp || 0),
+      supplier_id: b.supplier_id ? String(b.supplier_id) : "",
+      strip_qty: Number(b.strip_qty || 1),
+      packing_type: b.packing_type || "Strip",
+    });
+    setModalOpen(true);
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     await fetch(withBase("/api/batches"), {
-      method: "POST",
+      method: editingId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(editingId ? { ...form, id: editingId } : form),
     });
     setModalOpen(false);
+    window.dispatchEvent(new Event("mediqora:refresh-badges"));
     load();
   }
 
@@ -67,7 +96,7 @@ export default function BatchesPage() {
           <h1 className="page-title">Batches &amp; Stock</h1>
           <p className="page-sub">Track batch numbers, expiry dates, and MRP per unit</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>+ Add Batch</button>
+        <button type="button" className="btn btn-primary" onClick={openNew}>+ Add Batch</button>
       </div>
 
       <div className="card">
@@ -100,6 +129,7 @@ export default function BatchesPage() {
                       <td className="fw-600">{money(b.mrp)}</td>
                       <td>{b.supplier_name || "—"}</td>
                       <td className="tr">
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(b)}>Edit</button>{" "}
                         <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(b.id)}>Delete</button>
                       </td>
                     </tr>
@@ -115,7 +145,7 @@ export default function BatchesPage() {
         <div className="modal-overlay open" onClick={() => setModalOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-hdr">
-              <div className="modal-title">Add Stock Batch</div>
+              <div className="modal-title">{editingId ? "Edit Stock Batch" : "Add Stock Batch"}</div>
               <button type="button" className="modal-x" onClick={() => setModalOpen(false)}>✕</button>
             </div>
             <form onSubmit={save}>
@@ -134,7 +164,7 @@ export default function BatchesPage() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">Quantity (Units) *</label>
-                    <input className="form-control" type="number" min={1} placeholder="0" value={form.quantity || ""} onChange={(e) => setForm({ ...form, quantity: e.target.value === "" ? 0 : Number(e.target.value) })} required />
+                    <input className="form-control" type="number" min={editingId ? 0 : 1} placeholder="0" value={form.quantity || ""} onChange={(e) => setForm({ ...form, quantity: e.target.value === "" ? 0 : Number(e.target.value) })} required />
                   </div>
                 </div>
                 <div className="form-row-2">
@@ -167,7 +197,7 @@ export default function BatchesPage() {
               </div>
               <div className="modal-foot">
                 <button type="button" className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Add Batch</button>
+                <button type="submit" className="btn btn-primary">{editingId ? "Save Batch" : "Add Batch"}</button>
               </div>
             </form>
           </div>

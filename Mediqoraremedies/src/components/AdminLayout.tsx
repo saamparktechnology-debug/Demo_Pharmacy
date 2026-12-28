@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Pill, Layers, SlidersHorizontal, Building2, ClipboardList,
   ShoppingCart, History, Users, RotateCcw, MessageSquare, BookOpen,
-  BarChart3, Clock, UserCog, Settings, LogOut
+  BarChart3, Clock, UserCog, Activity, Settings, LogOut
 } from "lucide-react";
 import { withBase } from "@/lib/format";
 
@@ -42,6 +42,7 @@ const FINANCE: NavItem[] = [
 ];
 const ADMIN: NavItem[] = [
   { href: "/users", label: "User Management", icon: <UserCog size={17} />, adminOnly: true },
+  { href: "/activity-log", label: "Activity Log", icon: <Activity size={17} />, adminOnly: true },
   { href: "/settings", label: "Settings", icon: <Settings size={17} />, adminOnly: true },
 ];
 
@@ -62,6 +63,7 @@ const TITLES: Record<string, string> = {
   "/reports": "Analytics & Reports",
   "/expiry": "Expiry Report",
   "/users": "User Management",
+  "/activity-log": "Activity Log",
   "/settings": "Settings",
 };
 
