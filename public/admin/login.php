@@ -16,10 +16,29 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   verifyCsrf();
   $ctx = 'admin';
+  $isDemo = post('demo_login') === '1';
   $login = post('login');
   $pw = post('password');
 
-  if (isLockedOut($ctx)) {
+  if ($isDemo) {
+    $user = $db->findOne(
+      'users',
+      fn($u) => in_array($u['role'] ?? '', ['admin', 'staff']) && ($u['active'] ?? true)
+    );
+    if ($user) {
+      clearAttempts($ctx);
+      session_regenerate_id(true);
+      $_SESSION['admin_id'] = $user['id'];
+      $_SESSION['admin_name'] = $user['name'];
+      $_SESSION['admin_role'] = $user['role'];
+      $db->update('users', fn($u) => $u['id'] === $user['id'], ['last_login' => date('Y-m-d H:i:s')]);
+      setFlash('success', 'Welcome, ' . $user['name'] . '!');
+      header('Location: index.php?p=dashboard');
+      exit;
+    } else {
+      $error = 'No active demo admin account found.';
+    }
+  } elseif (isLockedOut($ctx)) {
     $error = 'Too many failed attempts. Please wait ' . LOCKOUT_MIN . ' minutes.';
   } elseif (!$login || !$pw) {
     $error = 'Please enter your credentials.';
@@ -95,6 +114,9 @@ $cfg = getSettings();
         </div>
       </div>
       <button type="submit" class="btn btn-glass-primary btn-block btn-lg">Sign In</button>
+      <button type="submit" name="demo_login" value="1" formnovalidate class="btn btn-block" style="margin-top:10px;background:rgba(45,212,191,.18);border:1px solid rgba(94,234,212,.45);color:#ccfbf1;font-weight:700;padding:11px 18px;border-radius:12px">
+        Instant 1-Click Demo Login (Admin)
+      </button>
     </form>
 
     <div class="auth-divider">Other Portals</div>

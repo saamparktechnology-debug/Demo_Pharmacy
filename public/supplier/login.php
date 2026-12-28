@@ -5,8 +5,23 @@ if(!empty($_SESSION['supplier_id'])){header('Location: index.php?p=sup_dash');ex
 $error='';
 if($_SERVER['REQUEST_METHOD']==='POST'){
     verifyCsrf(); $ctx='supplier';
+    $isDemo=post('demo_login')==='1';
     $uname=post('username'); $pw=post('password');
-    if(isLockedOut($ctx)){$error='Too many attempts. Wait '.LOCKOUT_MIN.' min.';}
+    if($isDemo){
+        $su=$db->findOne('supplier_users',fn($u)=>($u['active']??true));
+        if(!$su){
+            $sup=$db->findOne('suppliers',fn($s)=>true);
+            $supId=$sup['id']??$db->insert('suppliers',['name'=>'Demo Pharma Distributors','contact'=>'Demo Supplier','phone'=>'+91 98000 00001','email'=>'supplier@demo.local','created_at'=>date('Y-m-d H:i:s')]);
+            $suId=$db->insert('supplier_users',['supplier_id'=>$supId,'name'=>'Demo Supplier','username'=>'demo_supplier','email'=>'supplier@demo.local','password'=>password_hash('123456',PASSWORD_DEFAULT),'active'=>1,'verified'=>1,'created_at'=>date('Y-m-d H:i:s')]);
+            $su=$db->findOne('supplier_users',fn($u)=>$u['id']===$suId);
+        }
+        clearAttempts($ctx); session_regenerate_id(true);
+        $_SESSION['supplier_id']=$su['id']; $_SESSION['supplier_name']=$su['username'];
+        $sup=$db->findOne('suppliers',fn($s)=>$s['id']===$su['supplier_id']);
+        $_SESSION['supplier_company']=$sup['name']??'Supplier';
+        $db->update('supplier_users',fn($u)=>$u['id']===$su['id'],['last_login'=>date('Y-m-d H:i:s')]);
+        setFlash('success','Welcome, '.($su['username']).'!'); header('Location: index.php?p=sup_dash');exit;
+    } elseif(isLockedOut($ctx)){$error='Too many attempts. Wait '.LOCKOUT_MIN.' min.';}
     elseif(!$uname||!$pw){$error='Enter credentials.';}
     else{
         $su=$db->findOne('supplier_users',fn($u)=>strtolower($u['username']??'')===strtolower($uname)&&($u['active']??true));
@@ -54,6 +69,9 @@ $cfg=getSettings();
         </div>
       </div>
       <button type="submit" class="btn btn-glass-primary btn-block btn-lg">Sign In</button>
+      <button type="submit" name="demo_login" value="1" formnovalidate class="btn btn-block" style="margin-top:10px;background:rgba(45,212,191,.18);border:1px solid rgba(94,234,212,.45);color:#ccfbf1;font-weight:700;padding:11px 18px;border-radius:12px">
+        Instant 1-Click Demo Login (Supplier)
+      </button>
     </form>
     <div class="auth-divider">Other Portals</div>
     <div class="portal-pills">

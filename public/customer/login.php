@@ -11,8 +11,23 @@ if (!empty($_SESSION['cust_id'])) { header('Location: index.php?p=cust_dash'); e
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf(); $ctx = 'customer';
+    $isDemo = post('demo_login') === '1';
     $email = post('email'); $pw = post('password');
-    if (isLockedOut($ctx)) {
+    if ($isDemo) {
+        $cust = $db->findOne('customers', fn($c) => ($c['active'] ?? true) && !empty($c['verified']));
+        if (!$cust) {
+            $cid = $db->insert('customers', ['name'=>'Demo Patient','phone'=>'+91 98000 00002','email'=>'demo.patient@saamparktechnology.com','password'=>password_hash('123456',PASSWORD_DEFAULT),'active'=>1,'verified'=>1,'created_at'=>date('Y-m-d H:i:s')]);
+            $cust = $db->findOne('customers', fn($c) => $c['id'] === $cid);
+        }
+        clearAttempts($ctx);
+        session_regenerate_id(true);
+        $_SESSION['cust_id']       = $cust['id'];
+        $_SESSION['customer_name'] = $cust['name'];
+        $_SESSION['cust_verified'] = true;
+        $db->update('customers', fn($c) => $c['id'] === $cust['id'], ['last_login' => date('Y-m-d H:i:s')]);
+        setFlash('success', 'Welcome, ' . $cust['name'] . '!');
+        header('Location: index.php?p=cust_dash'); exit;
+    } elseif (isLockedOut($ctx)) {
         $error = 'Too many failed attempts. Please wait ' . LOCKOUT_MIN . ' minutes.';
     } elseif (!$email || !$pw) {
         $error = 'Please enter your email and password.';
@@ -84,6 +99,9 @@ $cfg = getSettings();
         </div>
       </div>
       <button type="submit" class="btn btn-glass-primary btn-block btn-lg">Sign In</button>
+      <button type="submit" name="demo_login" value="1" formnovalidate class="btn btn-block" style="margin-top:10px;background:rgba(45,212,191,.18);border:1px solid rgba(94,234,212,.45);color:#ccfbf1;font-weight:700;padding:11px 18px;border-radius:12px">
+        Instant 1-Click Demo Login (Patient)
+      </button>
     </form>
 
     <div class="auth-divider">Account &amp; Portals</div>
