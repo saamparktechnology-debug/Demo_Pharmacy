@@ -122,22 +122,77 @@ export async function PUT(req: NextRequest) {
   }
 
   if (action === "receive" && (auth.session.role === "admin" || auth.session.role === "staff")) {
+    const overrides = Array.isArray(body.items) ? body.items : [];
+    const overrideMap = new Map<number, { batch_no?: string; expiry_date?: string; purchase_price?: number; mrp?: number }>();
+    for (const o of overrides) {
+      if (o?.id) overrideMap.set(Number(o.id), o);
+    }
+
     const items = await query<{ id: number; medicine_id: number; quantity: number; unit: string; price: number; mrp: number }>(
       "SELECT id, medicine_id, quantity, unit, price, mrp FROM po_items WHERE po_id = ?",
       [poId]
     );
     await transaction(async (conn) => {
+      let updatedPoTotal = 0;
       for (const it of items) {
-        const batchNo = `PO${poId}-${it.medicine_id}`;
-        const expDate = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
-        await conn.execute(
-          `INSERT INTO batches (medicine_id, batch_no, expiry_date, quantity, purchase_price, mrp, supplier_id, strip_qty, packing_type, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())`,
-          [it.medicine_id, batchNo, expDate, it.quantity, it.price, it.mrp || it.price * 1.2, po.supplier_id, it.unit || "Strip"]
+        const ov = overrideMap.get(it.id);
+        const [prevRows] = await conn.query(
+          "SELECT id, batch_no, expiry_date, purchase_price, mrp FROM batches WHERE medicine_id = ? ORDER BY id DESC LIMIT 1",
+          [it.medicine_id]
         );
-        await conn.execute("UPDATE po_items SET received_qty=?, updated_at=NOW() WHERE id=?", [it.quantity, it.id]);
+        const prev = (prevRows as { id: number; batch_no: string; expiry_date: string | Date | null; purchase_price: number; mrp: number }[])[0];
+
+        const prevExp = prev?.expiry_date
+          ? (prev.expiry_date instanceof Date ? prev.expiry_date.toISOString().slice(0, 10) : String(prev.expiry_date).slice(0, 10))
+          : "";
+        const batchNo = String(ov?.batch_no || "").trim() || prev?.batch_no || `PO${poId}-${it.medicine_id}`;
+        const expDate = String(ov?.expiry_date || "").trim() || prevExp || new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+
+        const rawOvPrice = ov?.purchase_price !== undefined ? Number(ov.purchase_price) : 0;
+        const purchasePrice = rawOvPrice > 0
+          ? rawOvPrice
+          : (Number(it.price) > 0 ? Number(it.price) : Number(prev?.purchase_price || 0));
+
+        const rawOvMrp = ov?.mrp !== undefined ? Number(ov.mrp) : 0;
+        const mrp = rawOvMrp > 0
+          ? rawOvMrp
+          : (Number(it.mrp) > 0
+              ? Number(it.mrp)
+              : (Number(prev?.mrp) > 0 ? Number(prev.mrp) : Math.round(purchasePrice * 1.2 * 100) / 100));
+
+        updatedPoTotal += purchasePrice * Number(it.quantity);
+
+        const [matchRows] = await conn.query(
+          "SELECT id FROM batches WHERE medicine_id = ? AND batch_no = ? AND expiry_date = ? AND ABS(mrp - ?) < 0.01 LIMIT 1",
+          [it.medicine_id, batchNo, expDate, mrp]
+        );
+        const matched = (matchRows as { id: number }[])[0];
+
+        if (matched) {
+          await conn.execute("UPDATE batches SET quantity = quantity + ?, purchase_price = ?, updated_at = NOW() WHERE id = ?", [
+            it.quantity,
+            purchasePrice,
+            matched.id,
+          ]);
+        } else {
+          await conn.execute(
+            `INSERT INTO batches (medicine_id, batch_no, expiry_date, quantity, purchase_price, mrp, supplier_id, strip_qty, packing_type, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())`,
+            [it.medicine_id, batchNo, expDate, it.quantity, purchasePrice, mrp, po.supplier_id, it.unit || "Strip"]
+          );
+        }
+
+        await conn.execute("UPDATE po_items SET received_qty=?, price=?, mrp=?, updated_at=NOW() WHERE id=?", [
+          it.quantity,
+          purchasePrice,
+          mrp,
+          it.id,
+        ]);
       }
-      await conn.execute("UPDATE purchase_orders SET status='received', received_at=NOW(), updated_at=NOW() WHERE id=?", [poId]);
+      await conn.execute("UPDATE purchase_orders SET status='received', total=?, received_at=NOW(), updated_at=NOW() WHERE id=?", [
+        updatedPoTotal,
+        poId,
+      ]);
     });
     return NextResponse.json({ ok: true });
   }
