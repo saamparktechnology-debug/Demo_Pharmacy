@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@db/index";
 import { requireApiSession } from "@/lib/api";
+import { buildFullReport, buildGstr1Json } from "@/lib/report-builder";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApiSession(["admin", "staff"]);
@@ -38,22 +39,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ sales, pos, returns });
   }
 
-  const [monthly, topMeds, paymentBreakdown] = await Promise.all([
-    query(
-      `SELECT DATE_FORMAT(sale_date,'%Y-%m') AS month, COUNT(*) AS cnt,
-              SUM(grand_total) AS revenue, SUM(gst_amount) AS gst, SUM(discount_amount) AS discount
-       FROM sales GROUP BY month ORDER BY month DESC LIMIT 12`
-    ),
-    query(
-      `SELECT m.name, SUM(si.quantity) AS units, SUM(si.price) AS revenue
-       FROM sales_items si JOIN medicines m ON m.id = si.medicine_id
-       GROUP BY si.medicine_id, m.name ORDER BY units DESC LIMIT 20`
-    ),
-    query(
-      `SELECT payment_method, COUNT(*) AS cnt, SUM(grand_total) AS total
-       FROM sales GROUP BY payment_method ORDER BY total DESC`
-    ),
-  ]);
-
-  return NextResponse.json({ monthly, topMeds, paymentBreakdown });
+  const from = req.nextUrl.searchParams.get("from");
+  const to = req.nextUrl.searchParams.get("to");
+  const data = await buildFullReport(from, to);
+  return NextResponse.json({
+    ...data,
+    gstr1Preview: buildGstr1Json(data),
+  });
 }
