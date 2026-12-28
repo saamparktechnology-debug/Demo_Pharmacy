@@ -18,6 +18,19 @@ export default function SettingsPage() {
     invoice_terms: DEFAULT_TERMS,
   });
   const [msg, setMsg] = useState("");
+  const [cats, setCats] = useState<{ id: number; name: string }[]>([]);
+  const [newCat, setNewCat] = useState("");
+  const [editCatId, setEditCatId] = useState<number | null>(null);
+  const [editCatName, setEditCatName] = useState("");
+  const [catErr, setCatErr] = useState("");
+
+  async function loadCategories() {
+    const r = await fetch(withBase("/api/categories"));
+    if (r.ok) {
+      const d = await r.json();
+      setCats(d.categories || []);
+    }
+  }
 
   useEffect(() => {
     fetch(withBase("/api/settings"))
@@ -31,7 +44,52 @@ export default function SettingsPage() {
           }));
         }
       });
+    loadCategories();
   }, []);
+
+  async function addCategory() {
+    const name = newCat.trim();
+    if (!name) return;
+    setCatErr("");
+    const r = await fetch(withBase("/api/categories"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      setCatErr(d.error || "Failed to add category.");
+      return;
+    }
+    setNewCat("");
+    loadCategories();
+  }
+
+  async function saveEditCategory(id: number) {
+    const name = editCatName.trim();
+    if (!name) return;
+    setCatErr("");
+    const r = await fetch(withBase("/api/categories"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, name }),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      setCatErr(d.error || "Failed to update category.");
+      return;
+    }
+    setEditCatId(null);
+    setEditCatName("");
+    loadCategories();
+  }
+
+  async function deleteCategory(id: number) {
+    if (!confirm("Delete this category?")) return;
+    setCatErr("");
+    await fetch(withBase(`/api/categories?id=${id}`), { method: "DELETE" });
+    loadCategories();
+  }
 
   function handleSignatureUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -141,6 +199,68 @@ export default function SettingsPage() {
           </div>
         </div>
       </form>
+
+      <div className="card" style={{ marginTop: 18 }}>
+        <div className="card-hdr">
+          <div className="card-title">Medicine Categories ({cats.length})</div>
+        </div>
+        <div className="card-body">
+          {catErr && <div className="alert alert-danger">{catErr}</div>}
+          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+            <input
+              className="form-control"
+              style={{ flex: 1, minWidth: 200 }}
+              placeholder="New category name (e.g. Tablet, Syrup, Drops...)"
+              value={newCat}
+              onChange={(e) => setNewCat(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addCategory();
+                }
+              }}
+            />
+            <button type="button" className="btn btn-primary" onClick={addCategory}>+ Add Category</button>
+          </div>
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead><tr><th>Category Name</th><th className="tr">Actions</th></tr></thead>
+              <tbody>
+                {cats.length === 0 ? (
+                  <tr><td colSpan={2} className="tc" style={{ color: "var(--g5)" }}>No categories found.</td></tr>
+                ) : cats.map((c) => (
+                  <tr key={c.id}>
+                    <td className="fw-600">
+                      {editCatId === c.id ? (
+                        <input
+                          className="form-control"
+                          style={{ maxWidth: 280, padding: "5px 10px" }}
+                          value={editCatName}
+                          onChange={(e) => setEditCatName(e.target.value)}
+                          autoFocus
+                        />
+                      ) : c.name}
+                    </td>
+                    <td className="tr">
+                      {editCatId === c.id ? (
+                        <>
+                          <button type="button" className="btn btn-success btn-sm" onClick={() => saveEditCategory(c.id)}>Save</button>{" "}
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditCatId(null)}>Cancel</button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditCatId(c.id); setEditCatName(c.name); }}>Edit</button>{" "}
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteCategory(c.id)}>Delete</button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </AdminShell>
   );
 }
