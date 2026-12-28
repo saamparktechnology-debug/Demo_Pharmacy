@@ -182,18 +182,23 @@ export default function SettingsPage() {
           </div>
 
           <div className="card" style={{ gridColumn: "1 / -1" }}>
-            <div className="card-hdr"><div className="card-title">Database &amp; SMTP</div></div>
+            <div className="card-hdr">
+              <div className="card-title">Database &amp; SMTP</div>
+              <span className="chip chip-green">SMTP Locked &amp; Active</span>
+            </div>
             <div className="card-body">
-              <div className="alert alert-info">Storage Engine: <strong>MySQL (Pool Connected)</strong></div>
-              <div className="form-row-2">
-                <div className="form-group"><label className="form-label">SMTP Host</label><input className="form-control" value={form.smtp_host || ""} onChange={(e) => setForm({ ...form, smtp_host: e.target.value })} /></div>
-                <div className="form-group"><label className="form-label">SMTP Port</label><input className="form-control" type="number" placeholder="587" value={form.smtp_port || ""} onChange={(e) => setForm({ ...form, smtp_port: e.target.value === "" ? 0 : Number(e.target.value) })} /></div>
+              <div className="alert alert-info">
+                Storage Engine: <strong>MySQL (Pool Connected)</strong> &bull; Mailer: <strong>Locked &amp; Verified</strong> (cannot be modified from panel)
               </div>
               <div className="form-row-2">
-                <div className="form-group"><label className="form-label">SMTP User (Email)</label><input className="form-control" value={form.smtp_user || ""} onChange={(e) => setForm({ ...form, smtp_user: e.target.value })} placeholder="your@gmail.com" /></div>
-                <div className="form-group"><label className="form-label">SMTP App Password</label><input className="form-control" type="password" value={form.smtp_pass || ""} onChange={(e) => setForm({ ...form, smtp_pass: e.target.value })} placeholder={form.has_smtp_pass ? "•••••••• (saved)" : "16-char Gmail App Password"} /></div>
+                <div className="form-group"><label className="form-label">SMTP Host</label><input className="form-control" value={form.smtp_host || "smtp.gmail.com"} disabled /></div>
+                <div className="form-group"><label className="form-label">SMTP Port</label><input className="form-control" type="number" value={form.smtp_port || 587} disabled /></div>
               </div>
-              <div className="form-group"><label className="form-label">From Email</label><input className="form-control" value={form.smtp_from || ""} onChange={(e) => setForm({ ...form, smtp_from: e.target.value })} /></div>
+              <div className="form-row-2">
+                <div className="form-group"><label className="form-label">SMTP User (Email)</label><input className="form-control" value={form.smtp_user || ""} disabled /></div>
+                <div className="form-group"><label className="form-label">SMTP App Password</label><input className="form-control" type="password" value="••••••••••••••••" disabled /></div>
+              </div>
+              <div className="form-group"><label className="form-label">From Email</label><input className="form-control" value={form.smtp_from || ""} disabled /></div>
               <button type="submit" className="btn btn-primary btn-lg">Save Settings</button>
             </div>
           </div>
