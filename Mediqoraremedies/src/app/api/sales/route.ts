@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query, queryOne, transaction } from "@db/index";
 import { requireApiSession } from "@/lib/api";
-import { sendMail } from "@/lib/mailer";
-import { invNo, money } from "@/lib/format";
+import { getStoreMeta, safeSendMail, invoiceReceiptTemplate } from "@/lib/mail-templates";
+import { invNo } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApiSession(["admin", "staff", "customer"]);
@@ -236,43 +236,28 @@ export async function POST(req: NextRequest) {
 
     let mailSent = false;
     if (result.finalCustomerEmail) {
-      try {
-        const itemsHtml = result.resolved
-          .map(
-            (r) =>
-              `<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">${r.name}</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:center">${r.qty}</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:right">${money(r.price)}</td></tr>`
-          )
-          .join("");
-        const credsHtml = result.createdNewCustomer
-          ? `<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:12px 16px;margin:16px 0">
-              <strong style="color:#0f766e">Customer Portal Account Created</strong>
-              <p style="margin:6px 0 0;font-size:14px">You can view your orders and receipts anytime at our Customer Portal:</p>
-              <ul style="margin:6px 0 0;padding-left:18px;font-size:14px">
-                <li><strong>Login (Email or Phone):</strong> ${result.finalCustomerEmail}${result.finalCustomerPhone ? ` / ${result.finalCustomerPhone}` : ""}</li>
-                <li><strong>Default Password:</strong> 123456</li>
-              </ul>
-            </div>`
-          : "";
-        mailSent = await sendMail(
-          result.finalCustomerEmail,
-          `Mediqora Remedies — Invoice Receipt ${invNo(result.id)}`,
-          `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#0f172a;max-width:600px">
-            <h2 style="color:#0f766e;margin-bottom:4px">Mediqora Remedies — Invoice Receipt</h2>
-            <p style="margin-top:0;color:#475569">Invoice: <strong>${invNo(result.id)}</strong> &bull; Payment: <strong>${result.paymentMethod}</strong></p>
-            <p>Hello <strong>${result.finalCustomerName || "Customer"}</strong>, thank you for your purchase.</p>
-            ${credsHtml}
-            <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:14px">
-              <thead><tr style="background:#f8fafc"><th style="padding:8px 10px;text-align:left">Medicine</th><th style="padding:8px 10px;text-align:center">Qty</th><th style="padding:8px 10px;text-align:right">Amount</th></tr></thead>
-              <tbody>${itemsHtml}</tbody>
-            </table>
-            <p style="text-align:right;font-size:14px;margin:4px 0">Subtotal: ${money(result.inclTotal)}</p>
-            <p style="text-align:right;font-size:14px;margin:4px 0">Discount: -${money(result.discAmt)}</p>
-            <p style="text-align:right;font-size:16px;font-weight:bold;color:#0f172a;margin:6px 0">Grand Total: ${money(result.grand)}</p>
-          </div>`
-        );
-      } catch (mailErr) {
-        console.error("Customer receipt mail failed:", mailErr);
-      }
+      const store = await getStoreMeta();
+      const invCode = invNo(result.id);
+      mailSent = await safeSendMail(
+        result.finalCustomerEmail,
+        `${store.store_name} — Invoice Receipt ${invCode}`,
+        invoiceReceiptTemplate({
+          store,
+          invoiceNo: invCode,
+          customerName: result.finalCustomerName || "Customer",
+          paymentMethod: result.paymentMethod,
+          items: result.resolved.map((r) => ({ name: r.name, qty: r.qty, price: r.price })),
+          subtotal: result.inclTotal,
+          discount: result.discAmt,
+          grandTotal: result.grand,
+          newAccount: result.createdNewCustomer
+            ? {
+                loginId: `${result.finalCustomerEmail}${result.finalCustomerPhone ? ` / ${result.finalCustomerPhone}` : ""}`,
+                password: "123456",
+              }
+            : null,
+        })
+      );
     }
 
     return NextResponse.json({

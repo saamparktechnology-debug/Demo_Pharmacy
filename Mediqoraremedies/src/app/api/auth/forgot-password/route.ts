@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { queryOne, execute } from "@db/index";
+import { getStoreMeta, safeSendMail, forgotPasswordTemplate } from "@/lib/mail-templates";
 
 async function ensureResetTable() {
   await execute(`
@@ -49,6 +50,13 @@ export async function POST(req: NextRequest) {
         `INSERT INTO password_resets (portal, email, token_hash, expires_at, created_at)
          VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE), NOW())`,
         [portal, email, tokenHash]
+      );
+      const store = await getStoreMeta();
+      const portalLabel = portal === "supplier" ? "Supplier Portal" : portal === "customer" ? "Customer Portal" : "Admin & Staff Portal";
+      await safeSendMail(
+        email,
+        `${store.store_name} — Password Reset Code`,
+        forgotPasswordTemplate({ store, portalLabel, otp })
       );
       return NextResponse.json({
         ok: true,

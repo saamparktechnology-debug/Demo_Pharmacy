@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne, execute, transaction } from "@db/index";
 import { requireApiSession } from "@/lib/api";
+import { getStoreMeta, safeSendMail, purchaseOrderTemplate } from "@/lib/mail-templates";
+import { poNo } from "@/lib/format";
 
 async function ensurePoUnitColumn() {
   const col = await queryOne("SHOW COLUMNS FROM po_items LIKE 'unit'");
@@ -70,6 +72,36 @@ export async function POST(req: NextRequest) {
     return id;
   });
 
+  const [store, sup, poItems] = await Promise.all([
+    getStoreMeta(),
+    queryOne<{ name: string; email: string }>("SELECT name, email FROM suppliers WHERE id = ?", [supplierId]),
+    query<{ medicine_name: string; quantity: number; unit: string; price: number }>(
+      "SELECT m.name AS medicine_name, pi.quantity, pi.unit, pi.price FROM po_items pi LEFT JOIN medicines m ON m.id = pi.medicine_id WHERE pi.po_id = ?",
+      [poId]
+    ),
+  ]);
+  if (sup?.email) {
+    const poCode = poNo(poId);
+    const total = poItems.reduce((s, i) => s + Number(i.quantity) * Number(i.price), 0);
+    await safeSendMail(
+      sup.email,
+      `${store.store_name} — New Purchase Order ${poCode}`,
+      purchaseOrderTemplate({
+        store,
+        badge: "New Purchase Order",
+        title: `Purchase Order ${poCode}`,
+        poNumber: poCode,
+        supplierName: sup.name,
+        status: "pending",
+        total,
+        notes: String(body.notes || ""),
+        items: poItems.map((i) => ({ name: i.medicine_name, qty: i.quantity, unit: i.unit || "Strip", price: Number(i.price) })),
+        ctaLabel: "View & Quote in Supplier Portal",
+        ctaPath: "/supplier/orders",
+      })
+    );
+  }
+
   return NextResponse.json({ ok: true, id: poId });
 }
 
@@ -113,11 +145,52 @@ export async function PUT(req: NextRequest) {
       }
     }
     await execute("UPDATE purchase_orders SET total=?, status='quoted', updated_at=NOW() WHERE id=?", [total, poId]);
+    const [store, sup] = await Promise.all([
+      getStoreMeta(),
+      queryOne<{ name: string }>("SELECT name FROM suppliers WHERE id = ?", [po.supplier_id]),
+    ]);
+    const poCode = poNo(poId);
+    await safeSendMail(
+      store.store_email,
+      `${store.store_name} — Supplier Quoted ${poCode}`,
+      purchaseOrderTemplate({
+        store,
+        badge: "Supplier Quote Received",
+        title: `${sup?.name || "Supplier"} Quoted ${poCode}`,
+        poNumber: poCode,
+        supplierName: sup?.name || "Supplier",
+        status: "quoted",
+        total,
+        ctaLabel: "Review Purchase Orders",
+        ctaPath: "/purchase",
+      })
+    );
     return NextResponse.json({ ok: true });
   }
 
   if (action === "ship" && (auth.session.role === "supplier" || auth.session.role === "admin")) {
     await execute("UPDATE purchase_orders SET status='shipped', shipped_at=NOW(), updated_at=NOW() WHERE id=?", [poId]);
+    const [store, sup, poRow] = await Promise.all([
+      getStoreMeta(),
+      queryOne<{ name: string }>("SELECT name FROM suppliers WHERE id = ?", [po.supplier_id]),
+      queryOne<{ total: number }>("SELECT total FROM purchase_orders WHERE id = ?", [poId]),
+    ]);
+    const poCode = poNo(poId);
+    await safeSendMail(
+      store.store_email,
+      `${store.store_name} — ${poCode} Marked Shipped`,
+      purchaseOrderTemplate({
+        store,
+        badge: "Order Shipped",
+        title: `${poCode} Has Been Shipped`,
+        poNumber: poCode,
+        supplierName: sup?.name || "Supplier",
+        status: "shipped",
+        total: Number(poRow?.total || 0),
+        ctaLabel: "Track & Receive in Admin",
+        ctaPath: "/purchase",
+      })
+    );
     return NextResponse.json({ ok: true });
   }
 
@@ -194,6 +267,29 @@ export async function PUT(req: NextRequest) {
         poId,
       ]);
     });
+    const [store, sup, poRow] = await Promise.all([
+      getStoreMeta(),
+      queryOne<{ name: string; email: string }>("SELECT name, email FROM suppliers WHERE id = ?", [po.supplier_id]),
+      queryOne<{ total: number }>("SELECT total FROM purchase_orders WHERE id = ?", [poId]),
+    ]);
+    if (sup?.email) {
+      const poCode = poNo(poId);
+      await safeSendMail(
+        sup.email,
+        `${store.store_name} — ${poCode} Received`,
+        purchaseOrderTemplate({
+          store,
+          badge: "Order Received",
+          title: `${poCode} Received by Store`,
+          poNumber: poCode,
+          supplierName: sup.name,
+          status: "received",
+          total: Number(poRow?.total || 0),
+          ctaLabel: "View Orders",
+          ctaPath: "/supplier/orders",
+        })
+      );
+    }
     return NextResponse.json({ ok: true });
   }
 

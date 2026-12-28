@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query, execute } from "@db/index";
 import { requireApiSession } from "@/lib/api";
+import { getStoreMeta, safeSendMail, accountCreatedTemplate } from "@/lib/mail-templates";
 
 export async function GET() {
   const auth = await requireApiSession(["admin"]);
@@ -30,27 +31,56 @@ export async function POST(req: NextRequest) {
   const hash = await bcrypt.hash(pw, 10);
 
   if (body.kind === "supplier") {
+    const email = String(body.email || "").trim().toLowerCase();
+    const name = String(body.name || "").trim();
+    const username = String(body.username || "").trim();
     await execute(
       `INSERT INTO supplier_users (supplier_id, name, username, email, phone, password, active, verified, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, 1, 1, NOW(), NOW())`,
-      [
-        Number(body.supplier_id),
-        String(body.name || ""),
-        String(body.username || ""),
-        String(body.email || ""),
-        String(body.phone || ""),
-        hash,
-      ]
+      [Number(body.supplier_id), name, username, email, String(body.phone || ""), hash]
     );
+    if (email) {
+      const store = await getStoreMeta();
+      await safeSendMail(
+        email,
+        `${store.store_name} — Supplier Portal Account Created`,
+        accountCreatedTemplate({
+          store,
+          recipientName: name || username,
+          portalLabel: "Supplier Portal",
+          loginId: `${username} / ${email}`,
+          password: pw,
+          portalPath: "/supplier-login",
+        })
+      );
+    }
     return NextResponse.json({ ok: true });
   }
 
   const role = body.role === "admin" ? "admin" : "staff";
+  const email = String(body.email || "").trim().toLowerCase();
+  const name = String(body.name || "").trim();
+  const username = String(body.username || "").trim();
   await execute(
     `INSERT INTO users (name, username, email, password, role, permissions, active, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), NOW())`,
-    [String(body.name || ""), String(body.username || ""), String(body.email || ""), hash, role, role === "admin" ? "all" : "staff"]
+    [name, username, email, hash, role, role === "admin" ? "all" : "staff"]
   );
+  if (email) {
+    const store = await getStoreMeta();
+    await safeSendMail(
+      email,
+      `${store.store_name} — ${role === "admin" ? "Admin" : "Staff"} Account Created`,
+      accountCreatedTemplate({
+        store,
+        recipientName: name || username,
+        portalLabel: role === "admin" ? "Admin Portal" : "Staff Portal",
+        loginId: `${username} / ${email}`,
+        password: pw,
+        portalPath: "/login",
+      })
+    );
+  }
   return NextResponse.json({ ok: true });
 }
 

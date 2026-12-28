@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne, execute, transaction } from "@db/index";
 import { requireApiSession } from "@/lib/api";
+import { getStoreMeta, safeSendMail, returnNotificationTemplate } from "@/lib/mail-templates";
+import { invNo } from "@/lib/format";
 
 export async function GET() {
   const auth = await requireApiSession(["admin", "staff", "customer"]);
@@ -98,6 +100,49 @@ export async function POST(req: NextRequest) {
     return id;
   });
 
+  const [store, cust] = await Promise.all([
+    getStoreMeta(),
+    sale.customer_id
+      ? queryOne<{ name: string; email: string }>("SELECT name, email FROM customers WHERE id = ?", [sale.customer_id])
+      : Promise.resolve(null),
+  ]);
+  const invCode = invNo(saleId);
+  if (auth.session.role === "customer") {
+    await safeSendMail(
+      store.store_email,
+      `${store.store_name} — New Return Request RET-${retId} (${invCode})`,
+      returnNotificationTemplate({
+        store,
+        badge: "New Return Request",
+        title: `Customer Requested Return RET-${retId}`,
+        returnId: retId,
+        invoiceNo: invCode,
+        customerName: cust?.name || "Customer",
+        refundAmount: refund,
+        status: "pending",
+        reason: String(body.reason || ""),
+        ctaPath: "/returns",
+      })
+    );
+  } else if (cust?.email) {
+    await safeSendMail(
+      cust.email,
+      `${store.store_name} — Return RET-${retId} Processed`,
+      returnNotificationTemplate({
+        store,
+        badge: "Return Update",
+        title: `Return RET-${retId} (${invCode})`,
+        returnId: retId,
+        invoiceNo: invCode,
+        customerName: cust.name,
+        refundAmount: refund,
+        status,
+        reason: String(body.reason || ""),
+        ctaPath: "/customer/returns",
+      })
+    );
+  }
+
   return NextResponse.json({ ok: true, id: retId });
 }
 
@@ -163,6 +208,32 @@ export async function PUT(req: NextRequest) {
       await conn.execute("UPDATE `returns` SET status=?, updated_at=NOW() WHERE id=?", [status, id]);
     }
   });
+
+  const retInfo = await queryOne<{ sale_id: number; refund_amount: number; reason: string; customer_name: string | null; customer_email: string | null }>(
+    `SELECT r.sale_id, r.refund_amount, r.reason, c.name AS customer_name, c.email AS customer_email
+     FROM \`returns\` r LEFT JOIN customers c ON c.id = r.customer_id WHERE r.id = ? LIMIT 1`,
+    [id]
+  );
+  if (retInfo?.customer_email && (status === "processed" || status === "rejected")) {
+    const store = await getStoreMeta();
+    const invCode = invNo(retInfo.sale_id);
+    await safeSendMail(
+      retInfo.customer_email,
+      `${store.store_name} — Return RET-${id} ${status === "processed" ? "Approved" : "Rejected"}`,
+      returnNotificationTemplate({
+        store,
+        badge: `Return ${status === "processed" ? "Approved" : "Rejected"}`,
+        title: `Your Return Request RET-${id} Was ${status === "processed" ? "Approved" : "Rejected"}`,
+        returnId: id,
+        invoiceNo: invCode,
+        customerName: retInfo.customer_name || "Customer",
+        refundAmount: Number(retInfo.refund_amount || 0),
+        status,
+        reason: retInfo.reason || "",
+        ctaPath: "/customer/returns",
+      })
+    );
+  }
 
   return NextResponse.json({ ok: true });
 }

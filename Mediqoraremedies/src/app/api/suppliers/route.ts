@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query, queryOne, execute } from "@db/index";
 import { requireApiSession } from "@/lib/api";
-import { sendMail } from "@/lib/mailer";
+import { getStoreMeta, safeSendMail, accountCreatedTemplate } from "@/lib/mail-templates";
 
 export async function GET() {
   const auth = await requireApiSession(["admin", "staff"]);
@@ -54,24 +54,19 @@ export async function POST(req: NextRequest) {
   // Send welcome email if SMTP App Password is configured
   let mailSent = false;
   if (email) {
-    try {
-      mailSent = await sendMail(
-        email,
-        "Mediqora Remedies — Supplier Portal Account Created",
-        `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#0f172a">
-          <h2>Welcome to Mediqora Remedies Supplier Portal</h2>
-          <p>Hello <strong>${contact || name}</strong>,</p>
-          <p>Your supplier portal account has been created. You can sign in using:</p>
-          <ul>
-            <li><strong>Username / Email:</strong> ${username}${email ? ` or ${email}` : ""}</li>
-            <li><strong>Default Password:</strong> ${defaultPass}</li>
-          </ul>
-          <p>Please change your password after signing in.</p>
-        </div>`
-      );
-    } catch (err) {
-      console.error("Supplier welcome mail failed:", err);
-    }
+    const store = await getStoreMeta();
+    mailSent = await safeSendMail(
+      email,
+      `${store.store_name} — Supplier Portal Account Created`,
+      accountCreatedTemplate({
+        store,
+        recipientName: contact || name,
+        portalLabel: "Supplier Portal",
+        loginId: `${username} / ${email}`,
+        password: defaultPass,
+        portalPath: "/supplier-login",
+      })
+    );
   }
 
   return NextResponse.json({
