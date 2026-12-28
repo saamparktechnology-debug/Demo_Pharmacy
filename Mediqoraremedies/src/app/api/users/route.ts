@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { query, execute } from "@db/index";
+import { query, queryOne, execute } from "@db/index";
 import { requireApiSession } from "@/lib/api";
 import { getStoreMeta, safeSendMail, accountCreatedTemplate } from "@/lib/mail-templates";
 
@@ -9,7 +9,11 @@ export async function GET() {
   if ("error" in auth) return auth.error;
 
   const [users, supplierUsers, suppliers] = await Promise.all([
-    query("SELECT id, name, username, email, role, active, last_login, created_at FROM users ORDER BY id DESC"),
+    query(
+      `SELECT id, name, username, email, role, active, last_login, created_at,
+              (LOWER(username) = 'superadmin' OR LOWER(email) = 'mediqoraremedies@gmail.com') AS is_superadmin
+       FROM users ORDER BY is_superadmin DESC, id DESC`
+    ),
     query(
       `SELECT su.id, su.supplier_id, su.name, su.username, su.email, su.phone, su.active, su.last_login, s.name AS supplier_name
        FROM supplier_users su LEFT JOIN suppliers s ON s.id = su.supplier_id ORDER BY su.id DESC`
@@ -88,10 +92,24 @@ export async function PUT(req: NextRequest) {
   const auth = await requireApiSession(["admin"]);
   if ("error" in auth) return auth.error;
   const body = await req.json();
+  const id = Number(body.id);
+  if (body.kind !== "supplier") {
+    const target = await queryOne<{ username: string; email: string }>(
+      "SELECT username, email FROM users WHERE id = ?",
+      [id]
+    );
+    if (
+      target &&
+      (target.username?.toLowerCase() === "superadmin" ||
+        target.email?.toLowerCase() === "mediqoraremedies@gmail.com")
+    ) {
+      return NextResponse.json({ error: "Super Admin account cannot be modified." }, { status: 403 });
+    }
+  }
   const table = body.kind === "supplier" ? "supplier_users" : "users";
   await execute(`UPDATE ${table} SET active = ?, updated_at = NOW() WHERE id = ?`, [
     body.active ? 1 : 0,
-    Number(body.id),
+    id,
   ]);
   return NextResponse.json({ ok: true });
 }
@@ -101,8 +119,21 @@ export async function DELETE(req: NextRequest) {
   if ("error" in auth) return auth.error;
   const id = Number(req.nextUrl.searchParams.get("id"));
   const kind = req.nextUrl.searchParams.get("kind");
-  if (kind !== "supplier" && id === auth.session.id) {
-    return NextResponse.json({ error: "Cannot delete your own active account." }, { status: 400 });
+  if (kind !== "supplier") {
+    if (id === auth.session.id) {
+      return NextResponse.json({ error: "Cannot delete your own active account." }, { status: 400 });
+    }
+    const target = await queryOne<{ username: string; email: string }>(
+      "SELECT username, email FROM users WHERE id = ?",
+      [id]
+    );
+    if (
+      target &&
+      (target.username?.toLowerCase() === "superadmin" ||
+        target.email?.toLowerCase() === "mediqoraremedies@gmail.com")
+    ) {
+      return NextResponse.json({ error: "Super Admin account cannot be deleted." }, { status: 403 });
+    }
   }
   const table = kind === "supplier" ? "supplier_users" : "users";
   await execute(`DELETE FROM ${table} WHERE id = ?`, [id]);

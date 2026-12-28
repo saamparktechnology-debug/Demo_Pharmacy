@@ -85,16 +85,61 @@ export default function UsersPage() {
           <div className="card-body p0">
             <div className="table-wrap">
               <table className="tbl">
-                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th></tr></thead>
+                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th className="tr">Actions</th></tr></thead>
                 <tbody>
-                  {users.map((u) => (
-                    <tr key={String(u.id)}>
-                      <td className="fw-600">{String(u.name)}</td>
-                      <td>{String(u.username)}</td>
-                      <td><span className="chip chip-navy">{String(u.role)}</span></td>
-                      <td><span className={`chip ${u.active ? "chip-green" : "chip-red"}`}>{u.active ? "Active" : "Disabled"}</span></td>
-                    </tr>
-                  ))}
+                  {users.map((u) => {
+                    const isSuper = Boolean(u.is_superadmin) || String(u.username).toLowerCase() === "superadmin";
+                    return (
+                      <tr key={String(u.id)}>
+                        <td className="fw-600">
+                          {String(u.name)}
+                          {u.email ? <div style={{ fontSize: ".74rem", color: "var(--g5)" }}>{String(u.email)}</div> : null}
+                        </td>
+                        <td>{String(u.username)}</td>
+                        <td>
+                          {isSuper ? (
+                            <span className="chip chip-purple">Super Admin</span>
+                          ) : (
+                            <span className="chip chip-navy">{String(u.role)}</span>
+                          )}
+                        </td>
+                        <td><span className={`chip ${u.active ? "chip-green" : "chip-red"}`}>{u.active ? "Active" : "Disabled"}</span></td>
+                        <td className="tr">
+                          {isSuper ? (
+                            <span className="chip chip-gray">Protected</span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={async () => {
+                                  await fetch(withBase("/api/users"), {
+                                    method: "PUT",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ id: u.id, active: !u.active }),
+                                  });
+                                  load();
+                                }}
+                              >
+                                {u.active ? "Disable" : "Enable"}
+                              </button>{" "}
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={async () => {
+                                  if (!confirm("Delete this user?")) return;
+                                  await fetch(withBase(`/api/users?id=${u.id}`), { method: "DELETE" });
+                                  load();
+                                }}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
