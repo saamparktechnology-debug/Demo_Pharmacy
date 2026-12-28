@@ -111,7 +111,7 @@ function ForgotPasswordForm() {
             <label className="form-label">6-Digit Reset Code</label>
             <div className="auth-input-wrap">
               <span className="auth-input-ico"><KeyRound size={17} /></span>
-              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" required />
+              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter 6-digit code" required />
             </div>
           </div>
           <div className="form-group" style={{ marginBottom: 20 }}>

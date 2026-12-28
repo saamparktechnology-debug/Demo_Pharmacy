@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
           { status: 404 }
         );
       }
-      const otp = "123456";
+      const otp = String(crypto.randomInt(100000, 1000000));
       const tokenHash = crypto.createHash("sha256").update(otp).digest("hex");
       await execute("DELETE FROM password_resets WHERE portal = ? AND LOWER(email) = ?", [portal, email]);
       await execute(
